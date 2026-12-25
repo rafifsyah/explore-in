@@ -14,7 +14,7 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)'), still = () => RM.matches, motionMs = ms => still() ? 0 : ms;
   const arr = a => Array.isArray(a) ? a.filter(v => v != null) : [];
   const tHref = s => 'trip?t=' + encodeURIComponent(s); // a trip's own page: real links everywhere (new tab, copy link, crawlers)
-  const LOGO = '<img src="brand/stacked-color.png" width="871" height="464" alt="EXPLORE-IN · Lombok, Slowly">'; // the brand logo file (Brand Guidelines): never typed again
+  const LOGO = '<img src="brand/c2-symbol.png" width="480" height="504" alt="EXPLORE-IN">'; // the brand logo file (Brand Guidelines): never typed again
   // fixed words of the page: [Indonesian, English]. Your own texts come from the dashboard
   const W = {
     soonT: ['Segera *hadir.*', 'Coming *soon.*'], soonP: ['Catatan trip-nya lagi disiapin. Mampir lagi nanti, ya.', "The trip notes are on their way. Check back a little later."],
@@ -46,7 +46,7 @@
     sort: ['Urutkan', 'Sort'], sNew: ['Pilihan gua dulu', 'My picks first'], sShort: ['Paling singkat', 'Shortest'], sCheap: ['Biaya terendah', 'Lowest budget'], search: ['Cari tempat atau nama trip', 'Search a place or trip name'], nRes: ['trip', 'trip|trips'], clr: ['Hapus filter', 'Clear filters'], noRes: ['Belum ada trip yang cocok. Coba longgarin filternya.', 'No trip matches yet. Try loosening the filters.'], home: ['Beranda', 'Home'],
     ttl: ['Catatan trip Lombok: rute, jam, dan biaya asli', 'Lombok trip notes: real routes, times and costs'], ttlA: ['Semua trip di Lombok', 'All Lombok trips'],
     nfTtl: ['Trip tidak ditemukan', 'Trip not found'], pnfTtl: ['Halaman tidak ditemukan', 'Page not found'], pnfT: ['Halaman ini *nggak ada.*', "This page *isn't here.*"],
-    pnfP: ['Mungkin alamatnya salah ketik. Semua trip yang ada bisa dilihat di sini.', 'The address may have a typo. Every trip that is up is listed here.'], goOut: ['Berangkat', 'Set off'], goBack: ['Pulang', 'Heading back'],
+    pnfP: ['Mungkin alamatnya salah ketik. Semua trip yang ada bisa dilihat di sini.', 'The address may have a typo. Every trip that is up is listed here.'], goOut: ['Berangkat', 'Set off'], openT: ['Open trip', 'Open trip'], cfL: ['Sorotan footage', 'Footage highlights'], cfP: ['Foto sebelumnya', 'Previous photo'], cfN: ['Foto berikutnya', 'Next photo'], skip: ['Lewati ke konten', 'Skip to content'], goBack: ['Pulang', 'Heading back'],
     itin: ['Rute per jam', 'The route, hour by hour'], aRes: ['Hasil', 'Results'], nfT: ['Trip ini *nggak ketemu.*', "This trip *isn't here.*"], nfP: ['Mungkin link-nya salah ketik, atau trip-nya udah diturunin. Semua trip yang ada bisa dilihat di sini.', 'The link may have a typo, or the trip was taken down. Every trip that is up is listed here.'],
     allP: ['Lihat semua tempat', 'Show all places'], lbN: ['Penampil foto', 'Photo viewer'], ph: ['foto', 'photo'], days: ['Hari dalam trip ini', 'Days of this trip'], retry: ['Muat ulang', 'Reload'],
   };
@@ -63,6 +63,7 @@
 
   let C; try { const r = await fetch('isi/content.json', { cache: 'no-store' }); if (!r.ok) throw 0; C = await r.json(); if (!C || typeof C !== 'object') throw 0; } catch { fail(); return; }
   const D = C.data && typeof C.data === 'object' ? C.data : null, IMG = C.img || {};
+  if (D?.ui && typeof D.ui === 'object') Object.entries(D.ui).forEach(([k_, v]) => { const k = k_.replace(/^_/, ''); if (W[k] && v && typeof v === 'object') W[k] = [String(v.id || v.en || W[k][0]), String(v.en || v.id || W[k][1])]; }); // labels you rewrote in the dashboard
   const langSw = () => `<div class="lang" role="group" aria-label="Bahasa / Language"><button data-l="id" aria-pressed="${!en()}">ID</button><button data-l="en" aria-pressed="${!!en()}">EN</button></div>`;
   const onLang = redraw => $$('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; store.set('ei_lang', lang); redraw(); });
   if (C.off || !D) { const soon = () => { document.documentElement.lang = lang; root.innerHTML = `<main class="soon" id="main">${LOGO}<h1>${rich(t('soonT'))}</h1><p>${t('soonP')}</p>${langSw()}</main>`; onLang(soon); }; return soon(); }
@@ -101,15 +102,15 @@
   let no = 0; const kick = s => `<div class="kick">${PAGE === 'trip' ? '' : String(++no).padStart(2, '0') + ' / '}${esc(s)}</div>`; // numbered sections on the home page only
 
   // one link per card (the button-styled one); the photo links too for the mouse, but is not a second tab stop
-  const cardT = (x, big) => `<article class="tc${big ? ' big' : ''}"><div class="tc-p"><a class="tc-pa" href="${tHref(x.slug)}" tabindex="-1" aria-hidden="true">${pic(x.cover, '55vw')}</a>${x.kind === 'plan' ? (kd(x) === 'pack' ? `<span class="tag idea">${ic('route')} ${t('pack')}</span>` : `<span class="tag idea plt">${ic('route')} ${t('plnT')}</span>`) : `<span class="tag">${ic('ok')} ${t('done')}</span>`}</div>
+  const cardT = (x, big) => `<article class="tc${big ? ' big' : ''}"><div class="tc-p"><a class="tc-pa" href="${tHref(x.slug)}" tabindex="-1" aria-hidden="true">${pic(x.cover, '55vw')}</a>${x.kind === 'plan' ? (kd(x) === 'pack' ? `<span class="tag idea">${ic('route')} ${t(x.when?.open ? 'openT' : 'pack')}</span>` : `<span class="tag idea plt">${ic('route')} ${t('plnT')}</span>`) : `<span class="tag">${ic('ok')} ${t('done')}</span>`}</div>
     <div class="tc-b"><div class="kick">${lenT(x)}${x.when ? ' · ' + when(x.when) : ''}</div><h3>${esc(tx(x.title))}</h3>${kd(x) === 'plan' ? `<p>${t('plCard')}</p>` : tx(x.sub) ? `<p>${esc(tx(x.sub))}</p>` : ''}<p class="pl">${esc(x.places.join(' · '))}</p>
       ${x.mood?.length ? `<div class="chips">${x.mood.map(m => `<span>${esc(mood(m))}</span>`).join('')}</div>` : ''}
       <div class="est"><div>${x.cost ? `<div class="kick">${t('est')} · ${cnt(x.cost.people, 'ppl')}</div><b>${rp(x.cost.total)}</b><small>${t(x.kind === 'plan' ? 'estP' : 'estN')}</small>` : `<small>${t('noEst')}</small>`}</div>${bk(x)}</div>
       <a class="btn" href="${tHref(x.slug)}" aria-label="${t('read')}: ${esc(tx(x.title))}">${t('read')} ${ic('arr')}</a></div></article>`;
-  // bento: the first trip wide, the rest in thirds; empty cells are filled with real footage
+  // bento: the first trip wide, the rest in thirds; empty cells are filled with real footage only when that is switched on (D.fill)
   const tileT = (r, i) => `<button class="tile" data-reel="${i}"><span class="sr">${t('photo')}:</span> ${pic(r.m, '33vw', '')}${badge(r)}<span class="cap"><b>${esc(r.name)}</b>${esc(tx(r.cat))}</span></button>`;
   const listT = () => { const a = hlT; if (!a.length) return `<div class="none">${t('noT')}</div>`;
-    const used = a.length === 1 ? 12 : 8 + (a.length - 1) * 4, fill = (12 - used % 12) % 12 / 4 + (a.length === 1 ? 3 : 0), skip = 1;
+    const used = a.length === 1 ? 12 : 8 + (a.length - 1) * 4, fill = D.fill ? (12 - used % 12) % 12 / 4 + (a.length === 1 ? 3 : 0) : 0, skip = CFN();
     return a.map((x, i) => cardT(x, i === 0)).join('') + reel.slice(skip, skip + fill).map((r, i) => tileT(r, i + skip)).join(''); };
   let ISPLAN = false, ISPACK = false; // the trip on screen is a plan: no stories, times are estimates
   const stopH = s => s.edge ? `<li><div class="tm">${esc(s.t || '')}</div><div class="st edge">${s.sp || !s.name || /^(rumah|home|kantor|office|work|tempat kerja)$/i.test(String(s.name).trim()) ? t(s.edge === 'end' ? 'goBack' : 'goOut') : `${t(s.edge)} <b>${esc(s.name)}</b>`}</div></li>`
@@ -296,7 +297,7 @@
   const setDay = d => { if (d === st.day) { refocus(`#dt${d}`); return; } const dir = d > st.day ? 'day-next' : 'day-prev'; vt(() => { st.day = d; drawTrip(true); refocus(`#dt${d}`); }, dir); };
   function wire() {
     $$('[data-open]').forEach(b => b.onclick = () => openTrip(b.dataset.open)); $$('[data-save]').forEach(b => b.onclick = () => { toggle(b.dataset.save); pop(b); }); $$('[data-lb]').forEach(b => b.onclick = () => light(b.dataset.lb));
-    $$('[data-reel]').forEach(b => b.onclick = () => light(+b.dataset.reel, reel.map(r => ({ m: r.m, cap: rcap(r) }))));
+    $$('[data-reel]').forEach(b => b.onclick = () => light(+b.dataset.reel, reel.map(r => ({ m: r.m, cap: rcap(r) })))); cfInit();
     const tabs = $$('[role=tab][data-day]');
     tabs.forEach(b => { b.onclick = () => setDay(+b.dataset.day); b.onkeydown = e => { const n = tabs.length, i = +b.dataset.day, k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key]; if (k == null) return; e.preventDefault(); setDay((k + n) % n); }; });
     $$('[data-per]').forEach(b => b.onclick = () => { st.per = b.dataset.per; drawBudget(); wire(); $(`[data-per="${st.per}"]`).focus({ preventScroll: true }); });
@@ -310,11 +311,49 @@
   }
   // the footage wall: a bento of 1 large + 4 small, repeated (the large one swaps sides). Shown in fives so the edges stay straight
   let nReel = 10;
-  const reelN = () => { const a = reel.length - 1, n = Math.min(nReel, a); return n >= 5 ? n - n % 5 : n; };
+  const CFN = () => reel.length >= 8 ? 7 : 1; // the first 7 open the section as a coverflow; with a short reel the single photo stays
+  const reelN = () => { const a = reel.length - CFN(), n = Math.min(nReel, a); return n >= 5 ? n - n % 5 : n; };
+  const cfH = () => { const L = reel.slice(0, CFN()), N = L.length;
+    return `<div class="fg-p cf" id="cf" role="group" aria-roledescription="carousel" aria-label="${t('cfL')}"><div class="cf-bg" aria-hidden="true"><i></i><i></i></div>
+      <div class="cf-st">${L.map((r, i) => `<button class="cf-c" data-cfi="${i}" tabindex="-1"><span class="sr">${t('photo')}: ${esc(r.name)}</span>${pic(r.m, '34vw', '')}${badge(r)}</button>`).join('')}</div>
+      <div class="cf-ttl" aria-live="polite"><span class="cf-k"></span><b></b></div>
+      <button class="cf-a cf-pv" aria-label="${t('cfP')}">${ic('left')}</button><button class="cf-a cf-nx" aria-label="${t('cfN')}">${ic('right')}</button>
+      <div class="cf-bar">${L.map((r, i) => `<button class="cf-d" data-cfd="${i}" aria-label="${i + 1} / ${N}: ${esc(r.name)}"><i></i></button>`).join('')}</div></div>`; };
+  // coverflow (after the reference the user picked): the photo in the middle is the one shown, the others bend away in 3D; the blurred backdrop
+  // and the big title cross-fade, the bar fills while it waits. Moves on by itself every 5.2 s, only while on screen, never on hover / focus or
+  // with reduced motion. While it moves by itself the title is not announced (aria-live off), when you move it, it is
+  const CF_MS = 5200; let cfT = null, cfIo = null;
+  const cfInit = () => { clearTimeout(cfT); cfIo?.disconnect(); const el = $('#cf'); if (!el) return;
+    const cs = $$('.cf-c', el), ds = $$('.cf-d', el), n = cs.length, bg = $$('.cf-bg i', el), ttl = $('.cf-ttl', el); let a = 0, b = 0, hold = false, seen = false, drag = false, x0 = null;
+    el.style.setProperty('--cfms', CF_MS + 'ms');
+    const src = i => { const g = IMG[reel[i].m]; return g ? `url("isi/media/${g.s}")` : 'none'; };
+    const refill = () => { const i = ds[a]?.firstChild; if (!i) return; i.style.animation = 'none'; void i.offsetWidth; i.style.animation = ''; };
+    const restart = () => { clearTimeout(cfT); const run = !still() && !hold && seen; el.classList.toggle('run', run); ttl.setAttribute('aria-live', run ? 'off' : 'polite'); if (!run) return;
+      refill(); cfT = setTimeout(() => { if (document.hidden) { restart(); return; } go(a + 1); restart(); }, CF_MS); };
+    const go = (k, user) => { a = (k + n) % n;
+      cs.forEach((c, i) => { let o = i - a; if (o > n / 2) o -= n; if (o < -n / 2) o += n; c.style.setProperty('--o', o); c.style.setProperty('--ao', Math.abs(o)); c.classList.toggle('on', !o); c.tabIndex = o ? -1 : 0; c.setAttribute('aria-hidden', o ? 'true' : 'false'); });
+      ds.forEach((d, i) => { d.classList.toggle('on', i === a); d.classList.toggle('past', i < a); if (i === a) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+      b ^= 1; bg[b].style.backgroundImage = src(a); bg[b].classList.add('on'); bg[b ^ 1].classList.remove('on');
+      const put = () => { $('b', ttl).textContent = reel[a].name; $('.cf-k', ttl).textContent = [tx(reel[a].cat), String(a + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0')].filter(Boolean).join(' · '); ttl.classList.remove('sw'); };
+      if (user === 0 || still()) put(); else { ttl.classList.add('sw'); setTimeout(put, 260); }
+      if (user) restart(); };
+    cs.forEach((c, i) => c.onclick = () => { if (drag) { drag = false; return; } i === a ? light(i, reel.map(r => ({ m: r.m, cap: rcap(r) }))) : go(i, 1); });
+    ds.forEach((d, i) => d.onclick = () => go(i, 1));
+    $('.cf-pv', el).onclick = () => go(a - 1, 1); $('.cf-nx', el).onclick = () => go(a + 1, 1);
+    el.onkeydown = e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); go(a + (e.key === 'ArrowRight' ? 1 : -1), 1); if (e.target.matches('.cf-c')) cs[a].focus({ preventScroll: true }); else if (e.target.matches('.cf-d')) ds[a].focus({ preventScroll: true }); };
+    const pause = v => { hold = v; restart(); };
+    el.onpointerenter = e => { if (e.pointerType === 'mouse') pause(true); }; el.onpointerleave = e => { if (e.pointerType === 'mouse') pause(false); };
+    el.addEventListener('focusin', () => pause(true)); el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) pause(false); });
+    el.onpointerdown = e => { x0 = e.clientX; drag = false; }; el.onpointerup = e => { if (x0 != null && Math.abs(e.clientX - x0) > 40) { drag = true; go(a + (e.clientX < x0 ? 1 : -1), 1); setTimeout(() => { drag = false; }, 0); } x0 = null; };
+    go(0, 0);
+    if ('IntersectionObserver' in window) { cfIo = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; restart(); }, { threshold: .4 }); cfIo.observe(el); } else { seen = true; restart(); } };
   const reelH = () => { const S_ = D.stats || {}, f = reel[0], n = (v, k) => +v ? `<div>${ic(k[0])}<span><b data-n="${+v}">${Number(v).toLocaleString(loc())}</b><small>${t(k[1])}</small></span></div>` : '';
-    return `<div class="wrap"><div class="fg"><div class="fg-t">${st.kF}<h2>${rich(t('fT'))}</h2><p>${t('fP')}</p><div class="stats">${n(S_.ph, ['cam', 'stPh'])}${n(S_.vh, ['vid', 'stVid'])}${n(S_.pl, ['pin', 'stPl'])}${n(S_.dd, ['drone', 'stDr'])}</div></div>
-      <button class="fg-p" data-reel="0"><span class="sr">${t('photo')}:</span> ${pic(f.m, '55vw', '')}${badge(f)}<span class="cap"><b>${esc(f.name)}</b>${esc(tx(f.cat))}</span></button></div>
-      ${reel.length > 1 ? `<div class="reel">${reel.slice(1, reelN() + 1).map((r, i) => tileT(r, i + 1)).join('')}</div>${reel.length - 1 - reelN() >= 5 ? `<div class="more"><button class="btn light" id="rmore">${t('more')} ${ic('right')}</button></div>` : ''}` : ''}</div>`; };
+    const stats = `<div class="stats">${n(S_.ph, ['cam', 'stPh'])}${n(S_.vh, ['vid', 'stVid'])}${n(S_.pl, ['pin', 'stPl'])}${n(S_.dd, ['drone', 'stDr'])}</div>`;
+    const head = CFN() > 1 ? `<div class="wrap"><div class="fg-t fg-h"><div>${st.kF}<h2>${rich(t('fT'))}</h2><p>${t('fP')}</p></div>${stats}</div></div>${cfH()}<div class="wrap">` // the big stage: header row, then the coverflow across the band
+      : `<div class="wrap"><div class="fg"><div class="fg-t">${st.kF}<h2>${rich(t('fT'))}</h2><p>${t('fP')}</p>${stats}</div>
+      <button class="fg-p" data-reel="0"><span class="sr">${t('photo')}:</span> ${pic(f.m, '55vw', '')}${badge(f)}<span class="cap"><b>${esc(f.name)}</b>${esc(tx(f.cat))}</span></button></div>`;
+    return `${head}
+      ${reel.length > CFN() ? `<div class="reel">${reel.slice(CFN(), CFN() + reelN()).map((r, i) => tileT(r, i + CFN())).join('')}</div>${reel.length - CFN() - reelN() >= 5 ? `<div class="more"><button class="btn light" id="rmore">${t('more')} ${ic('right')}</button></div>` : ''}` : ''}</div>`; };
   // more = "Show more": the new tiles come in staggered and keyboard focus moves to the first of them
   const drawReel = more => { const el = $('#footage'); if (!el) return; const old = $$('.reel .tile', el).length; el.innerHTML = reelH(); wire();
     if (more) { const nw = $$('.reel .tile', el).slice(old); stag(nw); nw[0]?.focus({ preventScroll: true }); }
@@ -391,17 +430,17 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#nav')?.classList.contains('open')) { e.preventDefault(); closeMenu(true); } });
   document.addEventListener('click', e => { if ($('#nav')?.classList.contains('open') && !e.target.closest?.('#nav, #mnu')) closeMenu(false); });
   function drawPage() {
-    no = 0; document.documentElement.lang = lang; setTitle();
+    no = 0; document.documentElement.lang = lang; setTitle(); const sk = document.querySelector('.skip'); if (sk) sk.textContent = t('skip');
     const H = D.hero || {}, A = D.about && typeof D.about === 'object' ? D.about : null, aName = String(A?.name || ''), places = arr(D.places), ideas = arr(D.ideas), faq = arr(D.faq), links = arr(D.links), strip = arr(D.strip), EX = D.explore || {};
     const anyCost = trips.some(x => x.cost), home = PAGE === 'home', BR = D.brand || 'EXPLORE-IN';
     const k1 = kick(t('sTrips')); st.kF = reel.length ? kick(t('sFoot')) : ''; if (trips.length) { st.k2 = kick(t('sNotes')); st.k3 = anyCost ? kick(t('sBudget')) : ''; }
     // place in the fan: --k = offset from the middle card (signed), --a = distance (the middle card is on top; phones hide the outer ones)
     const fanPos = (i, n) => { const k = i - (n - 1) / 2, a = Math.round(Math.abs(k)); return `style="--k:${k.toFixed(1)};--a:${a}" data-a="${a}"`; };
     const fan = reel.length ? reel.slice(0, 7) : trips.map(x => ({ m: x.cover, name: tx(x.title), slug: x.slug })).filter(r => IMG[r.m]).slice(0, 7);
-    const bl = (f, c, w, h) => `<img class="${c}" src="brand/${f}.png" width="${w}" height="${h}" alt="">`; // white over the photo, full colour once the header is solid; short version on phones
+    const bl = (f, c, w, h) => `<img class="${c}" src="brand/${f}.png" width="${w}" height="${h}" alt="">`; // white over the photo, full colour once the header is solid
     // the logo goes home from the inner pages (to the top on the home page)
-    const logo = `<a class="logo" href="${home ? '#main' : './'}" aria-label="${esc(home ? `${BR} · ${tx(D.tagline)}` : `${BR}: ${t('home')}`)}">${bl('horizontal-mono-white', 'lg w', 900, 143)}${bl('horizontal-color', 'lg c', 960, 155)}${bl('horizontal-no-tagline-mono-white', 'sm w', 960, 152)}${bl('horizontal-no-tagline-color', 'sm c', 960, 152)}</a>`;
-    const flogo = `<a class="logo" href="${home ? '#main' : './'}" aria-label="${esc(home ? BR : `${BR}: ${t('home')}`)}">${bl('horizontal-color', '', 960, 155)}</a>`;
+    const logo = `<a class="logo" href="${home ? '#main' : './'}" aria-label="${esc(home ? BR : `${BR}: ${t('home')}`)}">${bl('c2-logo-white', 'w', 960, 160)}${bl('c2-logo-color', 'c', 960, 160)}</a>`;
+    const flogo = `<a class="logo" href="${home ? '#main' : './'}" aria-label="${esc(home ? BR : `${BR}: ${t('home')}`)}">${bl('c2-symbol', '', 480, 504)}</a>`;
     const head = (k, h, p) => `<div class="sh"><div>${k}<h2>${rich(h)}</h2></div><p>${esc(p)}</p></div>`;
     const made = String(C.made || ''), mD = new Date(made), mOk = made && !isNaN(mD);
     root.innerHTML = `${C.preview ? `<div class="prev">${t('prev')}</div>` : ''}
