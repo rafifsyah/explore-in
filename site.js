@@ -8,12 +8,16 @@
   const P = { arr: '<path d="M7 17 17 7M9 7h8v8"/>', right: '<path d="M4 12h16m-6-6 6 6-6 6"/>', left: '<path d="M20 12H4m6-6-6 6 6 6"/>', mark: '<path d="M6 4h12v17l-6-4-6 4z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', vid: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>', pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', drone: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><rect x="9" y="9.5" width="6" height="5" rx="1.5"/><path d="M7 8l2 2M17 8l-2 2M7 16l2-2M17 16l-2-2"/>', tick: '<path d="M4 8h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>' };
   // two pages: the home page and "trips" (every trip, with filters). Links back home are relative, so the preview under /preview/ works the same
   // three pages from one file: home, "trips" (every trip, with filters) and "trip?t=<slug>" (the notes of one trip)
-  const NF = document.documentElement.hasAttribute('data-nf'), PAGE = NF ? 'trip' : /\/trips(\.html)?\/?$/.test(location.pathname) ? 'trips' : /\/trip(\.html)?\/?$/.test(location.pathname) ? 'trip' : 'home', H0 = PAGE === 'home' ? '' : './';
+  // the static copy for GitHub Pages (data-static) gives every trip its own folder "trip/<slug>/" (with <base> to the site root), because a static host cannot read "?t="
+  const ST = document.documentElement.hasAttribute('data-static');
+  const pathSlug = (p = location.pathname) => { const g = /\/trip\/([^/]+)\/(?:index\.html)?$/.exec(p); try { return g ? decodeURIComponent(g[1]) : null; } catch { return null; } };
+  const NF = document.documentElement.hasAttribute('data-nf'), PAGE = NF ? 'trip' : /\/trips(\.html)?\/?$/.test(location.pathname) ? 'trips' : /\/trip(\.html)?\/?$/.test(location.pathname) || pathSlug() ? 'trip' : 'home', H0 = PAGE === 'home' ? '' : './';
   const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
   // motion: CSS draws it; JS only decides. Reduced motion = no movement, no parallax, no view transitions
   const RM = matchMedia('(prefers-reduced-motion: reduce)'), still = () => RM.matches, motionMs = ms => still() ? 0 : ms;
   const arr = a => Array.isArray(a) ? a.filter(v => v != null) : [];
-  const tHref = s => 'trip?t=' + encodeURIComponent(s); // a trip's own page: real links everywhere (new tab, copy link, crawlers)
+  const tHref = s => ST ? 'trip/' + encodeURIComponent(s) + '/' : 'trip?t=' + encodeURIComponent(s); // a trip's own page: real links everywhere (new tab, copy link, crawlers)
+  const slugIn = h => { try { const u = new URL(h, document.baseURI); return u.searchParams.get('t') || pathSlug(u.pathname); } catch { return null; } }; // the trip a link or address points to (either form)
   const LOGO = '<img src="brand/c2-symbol.png" width="480" height="504" alt="EXPLORE-IN">'; // the brand logo file (Brand Guidelines): never typed again
   // fixed words of the page: [Indonesian, English]. Your own texts come from the dashboard
   const W = {
@@ -48,12 +52,14 @@
     nfTtl: ['Trip tidak ditemukan', 'Trip not found'], pnfTtl: ['Halaman tidak ditemukan', 'Page not found'], pnfT: ['Halaman ini *nggak ada.*', "This page *isn't here.*"],
     pnfP: ['Mungkin alamatnya salah ketik. Semua trip yang ada bisa dilihat di sini.', 'The address may have a typo. Every trip that is up is listed here.'], goOut: ['Berangkat', 'Set off'], openT: ['Open trip', 'Open trip'], cfL: ['Sorotan footage', 'Footage highlights'], cfP: ['Foto sebelumnya', 'Previous photo'], cfN: ['Foto berikutnya', 'Next photo'], skip: ['Lewati ke konten', 'Skip to content'], goBack: ['Pulang', 'Heading back'],
     itin: ['Rute per jam', 'The route, hour by hour'], aRes: ['Hasil', 'Results'], nfT: ['Trip ini *nggak ketemu.*', "This trip *isn't here.*"], nfP: ['Mungkin link-nya salah ketik, atau trip-nya udah diturunin. Semua trip yang ada bisa dilihat di sini.', 'The link may have a typo, or the trip was taken down. Every trip that is up is listed here.'],
-    allP: ['Lihat semua tempat', 'Show all places'], lbN: ['Penampil foto', 'Photo viewer'], ph: ['foto', 'photo'], days: ['Hari dalam trip ini', 'Days of this trip'], retry: ['Muat ulang', 'Reload'],
+    allP: ['Lihat semua tempat', 'Show all places'], pfL: ['Sorotan tempat', 'Place highlights'], pfP: ['Tempat sebelumnya', 'Previous place'], pfN: ['Tempat berikutnya', 'Next place'],
+    pvFlow: ['Sorot', 'Spotlight'], pvGrid: ['Lihat semua', 'Show all'], pCat: ['Jenis tempat', 'Kind of place'], pView: ['Tampilan', 'View'], pTrips: ['Trip yang lewat sini', 'Trips that stop here'], pPh: ['Lihat foto', 'See photos'], pGo: ['Lihat tempat ini', 'See this place'], moreT: ['Trip lainnya', 'More trips'], lbN: ['Penampil foto', 'Photo viewer'], ph: ['foto', 'photo'], days: ['Hari dalam trip ini', 'Days of this trip'], retry: ['Muat ulang', 'Reload'],
   };
   const en = () => lang === 'en' ? 1 : 0, t = k => W[k][en()], cnt = (n, k) => { const a = t(k).split('|'); return `${n} ${n === 1 ? a[0] : a[1] || a[0]}`; };
   const tx = o => o == null ? '' : typeof o === 'string' ? o : o[lang] || o.id || o.en || '';
   const rich = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
-  const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID'), loc = () => en() ? 'en-GB' : 'id-ID';
+  // one number style per language, the same as in the texts: EN Rp10,000 · ID Rp10.000
+  const loc = () => en() ? 'en-GB' : 'id-ID', rp = n => 'Rp' + Math.round(n).toLocaleString(loc());
   const MOOD = { waterfall: ['Air terjun', 'Waterfalls'], beach: ['Pantai & senja', 'Beaches & sunsets'], highland: ['Dataran tinggi', 'Highlands'], slow: ['Kopi & santai', 'Coffee & slow stays'] };
   const mood = m => MOOD[m] ? MOOD[m][en()] : m;
   // the title split into words for the intro (markup from rich() stays intact; the 11th word on starts together)
@@ -61,7 +67,12 @@
   // one error screen for everything: no content, broken content, a bug while drawing
   const fail = e => { if (e) console.error(e); document.documentElement.lang = lang; root.innerHTML = `<main class="soon" id="main">${LOGO}<p role="alert">${t('err')}</p><a class="btn" href="${esc(location.pathname + location.search)}">${t('retry')}</a></main>`; };
 
-  let C; try { const r = await fetch('isi/content.json', { cache: 'no-store' }); if (!r.ok) throw 0; C = await r.json(); if (!C || typeof C !== 'object') throw 0; } catch { fail(); return; }
+  // while the content arrives the page already shows its frame (logo, bars where the text and photos come), never a blank page
+  if (!root.firstElementChild || root.firstElementChild.tagName === 'NOSCRIPT') root.innerHTML = `<main class="sk-page" id="main" aria-busy="true" aria-label="${lang === 'id' ? 'Memuat' : 'Loading'}">${LOGO}<div class="sk sk-hero"></div><div class="sk sk-l"></div><div class="sk sk-l sk-s"></div><div class="sk-row"><div class="sk sk-c"></div><div class="sk sk-c"></div><div class="sk sk-c"></div></div></main>`;
+  // photos fade in once they are there (one that is already loaded just shows)
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (!n.querySelectorAll) return; [...(n.tagName === 'IMG' ? [n] : []), ...n.querySelectorAll('img')].forEach(im => { if (im.complete || im.dataset.ld) return; im.dataset.ld = '1'; im.classList.add('ld-wait'); const done = () => { im.classList.remove('ld-wait'); im.classList.add('ld-in'); }; im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); }); }))).observe(root, { childList: true, subtree: true });
+  // "no-cache": asks the server every time (a new version shows at once) but an unchanged file is not downloaded again
+  let C; try { const r = await fetch('isi/content.json', { cache: 'no-cache' }); if (!r.ok) throw 0; C = await r.json(); if (!C || typeof C !== 'object') throw 0; } catch { fail(); return; }
   const D = C.data && typeof C.data === 'object' ? C.data : null, IMG = C.img || {};
   if (D?.ui && typeof D.ui === 'object') Object.entries(D.ui).forEach(([k_, v]) => { const k = k_.replace(/^_/, ''); if (W[k] && v && typeof v === 'object') W[k] = [String(v.id || v.en || W[k][0]), String(v.en || v.id || W[k][1])]; }); // labels you rewrote in the dashboard
   const langSw = () => `<div class="lang" role="group" aria-label="Bahasa / Language"><button data-l="id" aria-pressed="${!en()}">ID</button><button data-l="en" aria-pressed="${!!en()}">EN</button></div>`;
@@ -70,7 +81,18 @@
 
   // crop = the part of the photo you chose in the dashboard: x / y focus and zoom. 'full' = the whole photo (viewer), 'pos' = focus only (small thumbs)
   const CROP = D.crop || {}, cropSt = (m, how) => { const c = CROP[m]; if (!c || how === 'full') return ''; const x = +c.x, y = +c.y, z = +c.z || 1; return ` style="object-position:${x}% ${y}%;${how !== 'pos' && z > 1 ? `scale:${z};transform-origin:${x}% ${y}%` : ''}"${c.s ? ` data-crs="${esc(JSON.stringify(c.s))}"` : ''}${c.s || c.a ? ` data-crh="${how || ''}"` : ''}${c.a ? ` data-cra="${+c.a}" data-crz="${z}"` : ''}`; };
-  const pic = (m, big, alt = '', lazy = true, how = '') => { const g = IMG[m]; if (!g) return ''; return `<img${cropSt(m, how)} src="isi/media/${big ? g.f : g.s}" ${big ? `srcset="isi/media/${g.s} ${g.sw || Math.round(g.w * 720 / Math.max(g.w, g.h))}w, isi/media/${g.f} ${g.w}w${g.hd ? `, isi/media/${g.hd} ${g.hw}w` : ''}" sizes="(max-width:860px) 100vw, ${big}"` : ''} ${lazy ? 'loading="lazy"' : 'fetchpriority="high"'} width="${g.w}" height="${g.h}" alt="${esc(alt)}">`; };
+  // every published width of a photo for srcset: the small copy, the extra widths of the build (v = [480, 960] -> <name>_480.jpg; content published before
+  // that has none and keeps working), the 1600 px copy and the sharp opening copy. sz = how wide it shows: a key of SZ, a full sizes value, or the width
+  // above 860 px. lazy: true = load when near (below the fold), false = at once, 'hi' = at once and first (the opening photo, the LCP)
+  const SZ = { thumb: '96px', gal: '(max-width:520px) 50vw, (max-width:860px) 33vw, 220px', card: '(max-width:860px) 100vw, (max-width:1100px) 50vw, 33vw', cf: '(max-width:620px) 72vw, 480px' };
+  const widths = g => { const b = String(g.f).replace(/\.jpg$/, ''), a = [[g.s, +g.sw || Math.round(g.w * 720 / Math.max(g.w, g.h))], ...arr(g.v).filter(w => +w > 0).map(w => [`${b}_${+w}.jpg`, +w]), [g.f, +g.w], ...(g.hd ? [[g.hd, +g.hw]] : [])], seen = new Set();
+    return a.filter(([f, w]) => f && w > 0 && !seen.has(w) && seen.add(w)).sort((p, q) => p[1] - q[1]); };
+  // a fan card is 3:4 and the photo covers it: a wide photo needs as many more pixels as it is wider than the card
+  const fanSz = m => { const g = IMG[m], k = g ? Math.max(1, 4 / 3 * g.w / g.h) : 1; return [[620, 118], [860, 150], [0, 210]].map(([q, w]) => (q ? `(max-width:${q}px) ` : '') + Math.round(w * k) + 'px').join(', '); };
+  const pic = (m, sz, alt = '', lazy = true, how = '') => { const g = IMG[m]; if (!g) return ''; const sizes = !sz ? '160px' : SZ[sz] || (sz.includes('(') ? sz : `(max-width:860px) 100vw, ${sz}`);
+    return `<img${cropSt(m, how)} src="isi/media/${sz && sz !== 'thumb' ? g.f : g.s}" srcset="${widths(g).map(([f, w]) => `isi/media/${f} ${w}w`).join(', ')}" sizes="${sizes}" ${lazy === 'hi' ? 'fetchpriority="high"' : lazy ? 'loading="lazy" decoding="async"' : ''} width="${g.w}" height="${g.h}" alt="${esc(alt)}">`; };
+  // words for a photo that says what is on it: the place it was taken at (a stop, a place, the footage wall), else the trip and its number
+  const CAP = (() => { const o = {}, put = (m, n) => { if (m && n && !o[m]) o[m] = String(n); }; arr(D.trips).forEach(x => arr(x.plan).forEach(d => arr(d.stops).forEach(s => put(s.img, s.name)))); arr(D.places).forEach(p => put(p.img, p.name)); arr(D.reel).forEach(r => put(r.m, r.name)); return o; })();
   // defensive defaults: one empty or missing field in content.json must never blank the page
   const trips = arr(D.trips).filter(x => typeof x === 'object' && x.slug).map(x => { const plan = arr(x.plan).filter(d => typeof d === 'object').map(d => ({ ...d, stops: arr(d.stops).filter(s => typeof s === 'object') }));
     const c = x.cost && typeof x.cost === 'object' ? x.cost : null, ppl = +c?.people || 1, tot = +c?.total || 0;
@@ -83,12 +105,15 @@
   const hlT = trips.some(x => x.hl) ? trips.filter(x => x.hl) : (trips.some(x => kd(x) !== 'plan') ? trips.filter(x => kd(x) !== 'plan') : trips).slice(0, 3);
   const rcap = r => [r.name, tx(r.cat), r.v ? t('vid') : r.d ? t('drn') : ''].filter(Boolean).join(' · ');
   const badge = r => r.v ? `<span class="vb">${ic('vid')} ${t('vid')}</span>` : r.d ? `<span class="vb">${ic('drone')} ${t('drn')}</span>` : '';
-  const hashTrip = () => (/^#trip\/([\w-]+)/.exec(location.hash) || [])[1] || (PAGE === 'trip' ? new URLSearchParams(location.search).get('t') : null);
+  const hashTrip = () => (/^#trip\/([\w-]+)/.exec(location.hash) || [])[1] || (PAGE === 'trip' ? new URLSearchParams(location.search).get('t') || pathSlug() : null);
   // an old link to a trip on the home page (#trip/slug) now opens the trip's own page
   if (PAGE === 'home' && /^#trip\/[\w-]+/.test(location.hash)) { location.replace(tHref(hashTrip())); return; }
   const want = hashTrip(), hit = findT(want);
   // an unknown slug on the trip page = "trip not found" (the server answers 404 too); no slug at all = the first trip
   const st = { mood: '', trip: hit?.slug || trips[0]?.slug, miss: NF || (PAGE === 'trip' && !!want && !hit), day: 0, per: 'grp', k2: '', k3: '', road: true, edit: false, allP: false };
+  // static copy, old address "trip.html?t=<slug>" (or "trip" without a slug): its canonical is the trip's own folder, and the page moves there (title and link preview of that trip)
+  if (ST && PAGE === 'trip' && !NF && !pathSlug() && (hit || !want) && trips.length) { const u = new URL(tHref((hit || trips[0]).slug), document.baseURI).href, cl = $('link[rel=canonical]') || document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'canonical' }));
+    cl.href = u; location.replace(u + location.hash); return; }
   if (PAGE === 'trip' && hit && hit.slug !== want && !location.hash) history.replaceState({ t: hit.slug }, '', tHref(hit.slug));
   const saved = () => { try { return JSON.parse(store.get('ei_saved') || '[]').filter(s => byId[s]); } catch { return []; } };
   const dF = { day: 'numeric', month: 'long', year: 'numeric' }, dt = d => new Date(d + 'T00:00');
@@ -97,25 +122,34 @@
   const durT = n => { const h = Math.floor(n / 60), m = n % 60; return en() ? [h && h + ' h', m && m + ' min'].filter(Boolean).join(' ') : [h && h + ' jam', m && m + ' menit'].filter(Boolean).join(' '); };
   const tixT = k => k.amount ? `${rp(k.amount)} ${t(k.per === 'kendaraan' ? 'perK' : 'perO')}` : t('free');
   const tipT = a => arr(a).map(p => `<span>${ic('sun')}<span><b>${tx(p.act) ? esc(tx(p.act)) + ' ' : ''}${esc(p.from)}${p.to ? '–' + esc(p.to) : ''}</b>${tx(p.note) ? ' · ' + esc(tx(p.note)) : ''}</span></span>`).join('');
+  const phAlt = (x, m, i) => { const n = tx(x.title).replace(/\*/g, ''); return CAP[m] ? `${CAP[m]} · ${n}` : `${n}, ${t('ph')} ${i + 1}`; };
   const bkL = (on, x) => `${t(on ? 'unsave' : 'save')}: ${tx(x.title)}`;
   const bk = x => { const on = saved().includes(x.slug); return `<button class="bk" data-save="${x.slug}" aria-pressed="${on}" aria-label="${esc(bkL(on, x))}" title="${t(on ? 'unsave' : 'save')}">${ic('mark')}</button>`; };
   let no = 0; const kick = s => `<div class="kick">${PAGE === 'trip' ? '' : String(++no).padStart(2, '0') + ' / '}${esc(s)}</div>`; // numbered sections on the home page only
 
   // one link per card (the button-styled one); the photo links too for the mouse, but is not a second tab stop
-  const cardT = (x, big) => `<article class="tc${big ? ' big' : ''}"><div class="tc-p"><a class="tc-pa" href="${tHref(x.slug)}" tabindex="-1" aria-hidden="true">${pic(x.cover, '55vw')}</a>${x.kind === 'plan' ? (kd(x) === 'pack' ? `<span class="tag idea">${ic('route')} ${t(x.when?.open ? 'openT' : 'pack')}</span>` : `<span class="tag idea plt">${ic('route')} ${t('plnT')}</span>`) : `<span class="tag">${ic('ok')} ${t('done')}</span>`}</div>
+  const cardT = (x, big) => `<article class="tc${big ? ' big' : ''}"><div class="tc-p"><a class="tc-pa" href="${tHref(x.slug)}" tabindex="-1" aria-hidden="true">${pic(x.cover, big ? '55vw' : 'card')}</a>${x.kind === 'plan' ? (kd(x) === 'pack' ? `<span class="tag idea">${ic('route')} ${t(x.when?.open ? 'openT' : 'pack')}</span>` : `<span class="tag idea plt">${ic('route')} ${t('plnT')}</span>`) : `<span class="tag">${ic('ok')} ${t('done')}</span>`}</div>
     <div class="tc-b"><div class="kick">${lenT(x)}${x.when ? ' · ' + when(x.when) : ''}</div><h3>${esc(tx(x.title))}</h3>${kd(x) === 'plan' ? `<p>${t('plCard')}</p>` : tx(x.sub) ? `<p>${esc(tx(x.sub))}</p>` : ''}<p class="pl">${esc(x.places.join(' · '))}</p>
       ${x.mood?.length ? `<div class="chips">${x.mood.map(m => `<span>${esc(mood(m))}</span>`).join('')}</div>` : ''}
       <div class="est"><div>${x.cost ? `<div class="kick">${t('est')} · ${cnt(x.cost.people, 'ppl')}</div><b>${rp(x.cost.total)}</b><small>${t(x.kind === 'plan' ? 'estP' : 'estN')}</small>` : `<small>${t('noEst')}</small>`}</div>${bk(x)}</div>
       <a class="btn" href="${tHref(x.slug)}" aria-label="${t('read')}: ${esc(tx(x.title))}">${t('read')} ${ic('arr')}</a></div></article>`;
   // bento: the first trip wide, the rest in thirds; empty cells are filled with real footage only when that is switched on (D.fill)
-  const tileT = (r, i) => `<button class="tile" data-reel="${i}"><span class="sr">${t('photo')}:</span> ${pic(r.m, '33vw', '')}${badge(r)}<span class="cap"><b>${esc(r.name)}</b>${esc(tx(r.cat))}</span></button>`;
+  const tileT = (r, i, sz = '(max-width:620px) 100vw, 33vw') => `<button class="tile" data-reel="${i}"><span class="sr">${t('photo')}:</span> ${pic(r.m, sz, '')}${badge(r)}<span class="cap"><b>${esc(r.name)}</b>${esc(tx(r.cat))}</span></button>`;
   const listT = () => { const a = hlT; if (!a.length) return `<div class="none">${t('noT')}</div>`;
     const used = a.length === 1 ? 12 : 8 + (a.length - 1) * 4, fill = D.fill ? (12 - used % 12) % 12 / 4 + (a.length === 1 ? 3 : 0) : 0, skip = CFN();
     return a.map((x, i) => cardT(x, i === 0)).join('') + reel.slice(skip, skip + fill).map((r, i) => tileT(r, i + skip)).join(''); };
   let ISPLAN = false, ISPACK = false; // the trip on screen is a plan: no stories, times are estimates
   const stopH = s => s.edge ? `<li><div class="tm">${esc(s.t || '')}</div><div class="st edge">${s.sp || !s.name || /^(rumah|home|kantor|office|work|tempat kerja)$/i.test(String(s.name).trim()) ? t(s.edge === 'end' ? 'goBack' : 'goOut') : `${t(s.edge)} <b>${esc(s.name)}</b>`}</div></li>`
-    : `<li><div class="tm">${esc(s.t || '')}${s.t ? `<small>${ISPLAN || ISPACK ? t('estT') : 'WITA ±'}</small>` : ''}</div><div class="st"><div class="kick">${esc(tx(s.cat))}</div><h3>${esc(s.name)}</h3>${!ISPLAN && tx(s.note) ? `<p${ISPACK ? ' class="tip"' : ''}>${ISPACK ? `<b>${t('tipL')}:</b> ` : ''}${esc(tx(s.note))}</p>` : ''}
-      ${s.tix || arr(s.tips).length || s.stay || arr(s.does).length ? `<div class="meta">${s.tix ? `<span>${ic('tick')} ${t('tix')} ${tixT(s.tix)}</span>` : ''}${tipT(s.tips)}${arr(s.does).length ? `<span>${ic('ok')} ${arr(s.does).map(k => t(k === 'stay' ? 'dStay' : 'dFood')).join(' · ')}</span>` : ''}${s.stay ? `<span>${ic('clock')} ${t('stayM').replace('{n}', durT(s.stay))}</span>` : ''}</div>` : ''}${actsH(s)}${IMG[s.img] ? `<button data-lb="${s.img}" aria-label="${t('photo')}: ${esc(s.name)}">${pic(s.img, '45vw', s.name)}</button>` : ''}</div></li>`;
+    : `<li><div class="tm">${esc(s.t || '')}${s.t ? `<small>${ISPLAN || ISPACK ? t('estT') : 'WITA ±'}</small>` : ''}</div><div class="st"><div class="kick">${esc(tx(s.cat))}</div><h3>${esc(s.name)}</h3>${!ISPLAN && noteT(s) ? `<p${ISPACK ? ' class="tip"' : ''}>${ISPACK ? `<b>${t('tipL')}:</b> ` : ''}${esc(noteT(s))}</p>` : ''}
+      ${s.tix || arr(s.tips).length || (s.stay && !night(s)) || arr(s.does).length ? `<div class="meta">${s.tix ? `<span>${ic('tick')} ${t('tix')} ${tixT(s.tix)}</span>` : ''}${tipT(s.tips)}${arr(s.does).length ? `<span>${ic('ok')} ${arr(s.does).map(k => t(k === 'stay' ? 'dStay' : 'dFood')).join(' · ')}</span>` : ''}${s.stay && !night(s) ? `<span>${ic('clock')} ${t('stayM').replace('{n}', durT(s.stay))}</span>` : ''}</div>` : ''}${actsH(s)}${IMG[s.img] ? `<button data-lb="${s.img}"><span class="sr">${t('photo')}:</span>${pic(s.img, '45vw', s.name)}</button>` : ''}</div></li>`;
+  // a night there: how long the visit lasted says nothing (it ended the next morning), so the stop says it was where the trip slept ("Stayed the night here")
+  const night = s => arr(s.does).includes('stay');
+  // the note carries the raw arrival time (13:54) while the badge is rounded (13:55): the text takes the badge time. On a night stop "and spent 4 hours ... here" goes
+  const noteT = s => { let n = tx(s.note); if (!n) return '';
+    if (/^\d{1,2}:\d{2}$/.test(s.t || '')) { const b = t2m(s.t); n = n.replace(/((?:arriv\w*|got there|reached|tiba|sampai|datang)[^.:;\d]{0,30}?)(\d{1,2})([:.])(\d{2})\b/gi, (m, a, h, sep, mm) => Math.abs(+h * 60 + +mm - b) <= 5 ? a + (h.length === 1 ? s.t.replace(/^0/, '') : s.t).replace(':', sep) : m); }
+    if (night(s)) n = n.replace(/,?\s*(?:and\s+)?spent\s+(?:around\s+|about\s+)?(?=\d)(?:\d+\s*(?:hours?|hrs?|h)\b\s*(?:and\s+)?)?(?:\d+\s*(?:minutes?|mins?)\b)?\s*here/gi, '')
+      .replace(/,?\s*(?:dan\s+)?menghabiskan\s+(?:sekitar\s+)?(?=\d)(?:\d+\s*jam\s*(?:dan\s+)?)?(?:\d+\s*menit)?\s*di\s+sini/gi, '').replace(/\s+([.,;])/g, '$1');
+    return n; };
   const actsH = s => arr(s.acts).length ? `<div class="todo"><b>${t('todo')}</b><ul>${arr(s.acts).map(a => `<li>${esc(tx(a))}</li>`).join('')}</ul></div>` : '';
   /* ===== a visitor's own version of a trip: skip stops or add places (kept on this device only, "ei_adj").
      Distance changes by the straight-line difference × 1.35, fuel with the distance, entrance tickets with the places; the times move along.
@@ -176,7 +210,7 @@
     const v = view(x), here = v.plan[day].stops.filter(ll_), inT = new Set(v.plan[day].stops.map(s => s.name));
     const near = p => here.length ? Math.min(...here.map(s => kmB(s, p))) * ROADF : null;
     const list = pool().filter(p => !inT.has(p.name)).map(p => ({ p, k: near(p) })).sort((a, b) => (a.k ?? 1e9) - (b.k ?? 1e9)).slice(0, 24);
-    const d = dlg(box(t('adjAdd'), `<h2>${rich(t('adjAddT'))}</h2><p>${t('adjAddP')}</p><div class="adl">${list.map(({ p, k }, i) => `<button class="adi" data-ai="${i}">${IMG[p.img] ? pic(p.img, '', '', true, 'pos') : '<span class="noimg"></span>'}<span><b>${esc(p.name)}</b><small>${esc(tx(p.cat))}${k != null ? ` · ± ${Math.round(k)} km ${t('adjFrom')}` : ''}${p.tix ? ` · ${t('tix')} ${tixT(p.tix)}` : ''}</small></span>${ic('right')}</button>`).join('') || `<p>${t('adjNone')}</p>`}</div>`));
+    const d = dlg(box(t('adjAdd'), `<h2>${rich(t('adjAddT'))}</h2><p>${t('adjAddP')}</p><div class="adl">${list.map(({ p, k }, i) => `<button class="adi" data-ai="${i}">${IMG[p.img] ? pic(p.img, 'thumb', '', true, 'pos') : '<span class="noimg"></span>'}<span><b>${esc(p.name)}</b><small>${esc(tx(p.cat))}${k != null ? ` · ± ${Math.round(k)} km ${t('adjFrom')}` : ''}${p.tix ? ` · ${t('tix')} ${tixT(p.tix)}` : ''}</small></span>${ic('right')}</button>`).join('') || `<p>${t('adjNone')}</p>`}</div>`));
     $$('[data-ai]', d).forEach(b => b.onclick = () => { const p = list[+b.dataset.ai].p; d.dataset.keep = 1; d.close(); adjSet(x, day, a => { a.skip = a.skip.filter(n => n !== p.name); if (!a.add.includes(p.name)) a.add.push(p.name); }, attr('data-unadd', p.name)); });
   }
   // edit controls on a stop, the bar above the timeline and the list of skipped places under it
@@ -196,15 +230,19 @@
       ${nT > 1 ? `<nav class="tnav" aria-label="${t('pickT')}"><a class="tnb" data-step="-1" href="${tHref(pv.slug)}" aria-label="${esc(`${t('prevT')}: ${tx(pv.title)}`)}" title="${t('prevT')}">${ic('left')}</a><span>${ti + 1} ${t('ofN')} ${nT}</span><a class="tnb" data-step="1" href="${tHref(nx.slug)}" aria-label="${esc(`${t('nextT')}: ${tx(nx.title)}`)}" title="${t('nextT')}">${ic('right')}</a><a class="tlink" href="trips">${t('allT')} ${ic('right')}</a></nav>` : ''}
       <ul class="facts"><li>${ic('clock')} ${lenT(x)} · ${cnt(x.nstop, 'stop')}</li>${x.when ? `<li>${ic('cal')} ${when(x.when)}</li>` : ''}${x.km ? `<li>${ic('route')} ± ${Math.round(x.km)} km</li>` : ''}</ul>${adjBar(x0, x)}
       ${pins.length ? `<div class="map" id="map">${!on && x.plan.some(y => y.road) ? `<label class="mopt"><input type="checkbox" id="mroad" ${st.road ? 'checked' : ''}> ${t('mapRd')}</label>` : ''}</div><p class="fine" id="mapn" style="margin-top:8px">${t('mapN')}</p>` : ''}</div>
-      <div><h2 class="sr">${t('itin')}</h2>${multi ? `<div class="tabs" role="tablist" aria-label="${t('days')}">${x.plan.map((y, i) => `<button role="tab" id="dt${i}" aria-controls="dpan" data-day="${i}" aria-selected="${i === st.day}" tabindex="${i === st.day ? 0 : -1}"><b>${t('dayN')} ${i + 1}</b><small>${esc([...new Set(y.stops.filter(s => !s.edge).map(s => s.name))].slice(0, 2).join(', '))}</small></button>`).join('')}</div>` : ''}
+      <div><h2 class="sr">${t('itin')}</h2>${multi ? `<div class="tabs" role="tablist" aria-label="${t('days')}">${x.plan.map((y, i) => `<button role="tab" id="dt${i}" aria-controls="dpan" data-day="${i}" aria-selected="${i === st.day}" tabindex="${i === st.day ? 0 : -1}"><b>${t('dayN')} ${i + 1}</b><small>${esc([...new Set(y.stops.filter(s => !s.edge).map(s => s.name))].join(' · '))}</small></button>`).join('')}</div>` : ''}
         <div id="dpan" class="dpan"${multi ? ` role="tabpanel" aria-labelledby="dt${st.day}" tabindex="0"` : ''}><ol class="tl ${all.some(s => s.t) ? '' : 'notime'}${ISPLAN ? ' pl' : ''}">${x.plan[st.day].stops.map(stopE).join('')}</ol>${st.edit ? adjFoot(x0, x) : ''}</div></div></div>
-      ${shots.length ? `<div class="gal">${shots.map((m, i) => `<button data-lb="${m}" aria-label="${esc(`${t('photo')}: ${tx(x.title)}, ${t('ph')} ${i + 1}`)}">${pic(m, '')}</button>`).join('')}</div>` : ''}</div>`;
+      ${shots.length ? `<div class="gal">${shots.map((m, i) => `<button data-lb="${m}"><span class="sr">${t('photo')}:</span>${pic(m, 'gal', phAlt(x, m, i))}</button>`).join('')}</div>` : ''}</div>`;
   }
+  // two "Fuel" lines say nothing: each gets its day (from the build; older content: by order when there is one per day), else "1 / 2"
+  const bWhere = (x, items) => { const key = i => tx(i.label) + '|' + (i.loc || ''), n = {}, k = {}, days = x.plan.length; items.forEach(i => { n[key(i)] = (n[key(i)] || 0) + 1; });
+    return items.map(i => { if (i.loc) return i.loc; const g = key(i); if (+i.day > 0 && days > 1) return `${t('dayN')} ${+i.day}`; if (n[g] < 2) return ''; k[g] = (k[g] || 0) + 1;
+      return days > 1 && n[g] === days ? `${t('dayN')} ${k[g]}` : `${k[g]} / ${n[g]}`; }); };
   function budgetH() {
     const x = view(byId[st.trip]), c = x?.cost; if (!c) return ''; const one = st.per === 'one' && c.people > 1, v = i => one ? i.pp : i.amount, tot = one ? c.pp : c.total;
     return `<div class="wrap bg"><div>${st.k3}<h2>${rich(t('bT'))}</h2><p>${t(x.kind === 'plan' ? 'bPp' : 'bP')}</p>${x.adj ? `<p class="adn">${ic('route')} ${t('adjBud')}</p>` : ''}<hr><div class="kick">${t('est')} · ${cnt(one ? 1 : c.people, 'ppl')}</div><p class="big">${rp(tot)}</p><p class="fine">${t(x.kind === 'plan' ? 'bFp' : 'bF')}</p></div>
       <div class="bt"><div class="bt-h"><h3>${esc(tx(x.title))}</h3>${c.people > 1 ? `<div class="sg" role="group"><button data-per="grp" aria-pressed="${!one}">${t('grp')}</button><button data-per="one" aria-pressed="${one}">${t('one')}</button></div>` : ''}</div>
-      <dl>${c.items.map(i => `<div><dt>${esc(tx(i.label))}${i.loc ? `<small>${esc(i.loc)}</small>` : ''}</dt><dd>${rp(v(i))}</dd></div>`).join('')}<div class="tot"><dt>${t('tot')}</dt><dd>${rp(tot)}</dd></div></dl></div></div>`;
+      <dl>${(w => c.items.map((i, j) => `<div><dt>${esc(tx(i.label))}${w[j] ? `<small>${esc(w[j])}</small>` : ''}</dt><dd>${rp(v(i))}</dd></div>`).join(''))(bWhere(x, c.items))}<div class="tot"><dt>${t('tot')}</dt><dd>${rp(tot)}</dd></div></dl></div></div>`;
   }
   // map library only when a trip has a map
   let map = null, libP = null, mapRO = null;
@@ -227,11 +265,16 @@
     if (road) road.forEach(seg => L.polyline(seg, { color: '#15313B', weight: 5, opacity: .8 }).addTo(map)); else if (pts.length > 1) L.polyline(ll(pts), { color: '#15313B', weight: 3, opacity: .7, dashArray: '6 7' }).addTo(map);
     const done = new Set(); pts.forEach(s => { const k = s.lat + ',' + s.lon; if (done.has(k)) return; done.add(k); L.marker([s.lat, s.lon], { icon: L.divIcon({ className: '', html: `<div class="pin">${s.no}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }), title: s.name, alt: s.name }).bindTooltip(esc(s.name)).addTo(map); });
   }
+  const endH = () => { const x0 = byId[st.trip], n = trips.length; if (!x0) return ''; const nx = n > 1 ? trips[(trips.indexOf(x0) + 1) % n] : null;
+    return `<div class="wrap tend-in">${nx ? `<a class="tnx" href="${tHref(nx.slug)}" data-dir="1">${pic(nx.cover, '(max-width:520px) 88px, 132px', '')}<span><span class="kick">${t('nextT')}</span><b>${esc(tx(nx.title).replace(/\*/g, ''))}</b><small>${lenT(nx)}${nx.places.length ? ' · ' + esc(nx.places.slice(0, 4).join(' · ')) : ''}</small></span>${ic('right')}</a>` : ''}<a class="btn" href="trips">${t('seeAll')} · ${n} ${ic('right')}</a></div>`; };
+  const drawEnd = () => { const e = $('#tend'); if (e) e.innerHTML = endH(); };
   const drawBudget = () => { const b = $('#budget'); if (b) { b.innerHTML = budgetH(); b.hidden = !b.innerHTML; } };
   // anim = the trip or day really changed: the timeline draws itself in. Edits, language and the per-person switch redraw quietly
-  const drawTrip = anim => { const el = $('#trip'); if (!el) return; try { el.innerHTML = tripH(); drawBudget(); wire(); if (anim) lineIn(el); drawMap(); setTitle(); } catch (e) { fail(e); } };
+  const drawTrip = anim => { const el = $('#trip'); if (!el) return; try { el.innerHTML = tripH(); drawBudget(); drawEnd(); wire(); if (anim) lineIn(el); drawMap(); setTitle(); } catch (e) { fail(e); } };
   const setTitle = () => { const b = D.brand || 'EXPLORE-IN', y = byId[st.trip];
-    document.title = `${PAGE === 'trips' ? t('ttlA') : PAGE === 'trip' ? (st.miss ? t(NF ? 'pnfTtl' : 'nfTtl') : y ? tx(y.title).replace(/\*/g, '') : t('ttl')) : t('ttl')} · ${b}`; }; // "<Page> · EXPLORE-IN", same as the server
+    document.title = `${PAGE === 'trips' ? t('ttlA') : PAGE === 'trip' ? (st.miss ? t(NF ? 'pnfTtl' : 'nfTtl') : y ? tx(y.title).replace(/\*/g, '') : t('ttl')) : t('ttl')} · ${b}`; // "<Page> · EXPLORE-IN", same as the server
+    // a trip swapped in place: its canonical and link address follow (the site root comes from the canonical the server wrote)
+    const cl = $('link[rel=canonical]'); if (PAGE === 'trip' && y && !st.miss && cl) { const u = cl.href.replace(/trip(?:\.html)?(?:\?t=[^#]*|\/[^/]+\/)$/, '') + tHref(y.slug); cl.href = u; $('meta[property="og:url"]')?.setAttribute('content', u); } };
   const go = id => document.getElementById(id)?.scrollIntoView();
   // view transition (crossfade + slide in the direction you went) when the browser has them and motion is welcome
   let drawn = false, quiet = false;
@@ -245,9 +288,9 @@
     vt(() => { st.trip = y.slug; st.day = 0; st.edit = false; drawTrip(true); scrollTo({ top: 0, behavior: 'instant' }); refocus(focusSel, '#trip-h'); }, dir < 0 ? 'prev' : dir > 0 ? 'next' : 'fade'); };
   // on the trip page, links to other trips swap in place (a plain click only: new tab, copy link etc. keep working)
   document.addEventListener('click', e => { if (PAGE !== 'trip' || st.miss || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const a = e.target.closest?.('a[href^="trip?t="]'); if (!a) return; let s; try { s = new URL(a.href).searchParams.get('t'); } catch { return; }
-    if (!findT(s)) return; e.preventDefault(); const dir = +a.dataset.step || 0; openTrip(s, true, dir, dir ? `[data-step="${dir}"]` : '#trip-h'); });
-  addEventListener('popstate', () => { if (PAGE !== 'trip' || st.miss) return; const s = new URLSearchParams(location.search).get('t'), y = s ? findT(s) : trips[0];
+    const a = e.target.closest?.('a[href^="trip?t="], a[href^="trip/"]'); if (!a) return; const s = slugIn(a.getAttribute('href'));
+    if (!s || !findT(s)) return; e.preventDefault(); const dir = +a.dataset.step || +a.dataset.dir || 0; openTrip(s, true, dir, a.dataset.step ? `[data-step="${dir}"]` : '#trip-h'); });
+  addEventListener('popstate', () => { if (PAGE !== 'trip' || st.miss) return; const s = new URLSearchParams(location.search).get('t') || pathSlug(), y = s ? findT(s) : trips[0];
     if (!y) { location.reload(); return; } if (y.slug !== st.trip) openTrip(y.slug, false); });
 
   // dialogs: named by their heading, open with a rise, close with a short fade (.out), focus goes back to what opened them
@@ -259,18 +302,19 @@
     d.addEventListener('cancel', e => { if (motionMs(1)) { e.preventDefault(); shut(d); } });
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) shut(d); }); d.showModal(); return d; }
   const box = (k, h) => `<div class="dh"><span class="kick">${k}</span><button data-x aria-label="${t('close')}">${ic('x')}</button></div><div class="db">${h}</div>`;
-  const rowT = (x, extra = '') => `<div class="sl">${pic(x.cover, '', '', true, 'pos')}<a class="o" href="${tHref(x.slug)}">${esc(tx(x.title))}</a>${extra}</div>`;
+  const rowT = (x, extra = '') => `<div class="sl">${pic(x.cover, 'thumb', '', true, 'pos')}<a class="o" href="${tHref(x.slug)}">${esc(tx(x.title))}</a>${extra}</div>`;
   const onRows = d => $$('a.o', d).forEach(a => a.onclick = e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; d.dataset.keep = 1; d.close(); });
   // full-screen photos: of the open trip (m = photo id) or of the footage wall (list = [{m, cap}]). The frame stays, only the photo swaps (from the side you went)
   function light(m, list) {
     let a = list; const x = byId[st.trip];
     if (!a) { const seen = new Set(); a = []; x.plan.forEach(d => d.stops.forEach(s => { if (IMG[s.img] && !seen.has(s.img)) { seen.add(s.img); a.push({ m: s.img, cap: s.name || '' }); } }));
-      x.photos.forEach((y, n) => { if (IMG[y] && !seen.has(y)) { seen.add(y); a.push({ m: y, cap: '', alt: `${tx(x.title)}, ${t('ph')} ${n + 1}` }); } }); }
+      x.photos.forEach((y, n) => { if (IMG[y] && !seen.has(y)) { seen.add(y); a.push({ m: y, cap: CAP[y] || '', alt: phAlt(x, y, n) }); } }); }
     if (!a.length) return; let i = Math.max(0, list ? m : a.findIndex(y => y.m === m)), x0 = null;
     const d = dlg(`<div class="lb-st"></div><button class="x" data-x aria-label="${t('close')}">${ic('x')}</button>${a.length > 1 ? `<button class="a" aria-label="${t('pv')}">${ic('left')}</button><button class="z" aria-label="${t('nx')}">${ic('right')}</button>` : ''}<p class="lb-c" aria-live="polite" aria-atomic="true"></p>`, 'lb', t('lbN'));
     const stg = $('.lb-st', d), capE = $('.lb-c', d);
-    const draw = k => { const y = a[i]; stg.className = 'lb-st' + (k ? k > 0 ? ' swap-next' : ' swap-prev' : ''); stg.innerHTML = pic(y.m, '100vw', y.alt || y.cap || `${t('ph')} ${i + 1}`, false, 'full');
-      capE.innerHTML = `${y.cap ? `<b>${esc(y.cap)}</b> · ` : ''}${i + 1} / ${a.length}`; };
+    const draw = k => { const y = a[i]; stg.className = 'lb-st' + (k ? k > 0 ? ' swap-next' : ' swap-prev' : ''); stg.innerHTML = pic(y.m, '100vw', y.alt || y.cap || `${t('ph')} ${i + 1}`, 'hi', 'full');
+      capE.innerHTML = `${y.cap ? `<b>${esc(y.cap)}</b> · ` : ''}${i + 1} / ${a.length}${y.pl ? ` <button class="lb-go" data-pgo>${t('pGo')} ${ic('right')}</button>` : ''}`;
+      const g = $('[data-pgo]', capE); if (g) g.onclick = () => { const p = y.pl; d.dataset.keep = 1; shut(d); setTimeout(() => placeDlg(p), motionMs(230)); }; };
     const mv = k => { i = (i + k + a.length) % a.length; draw(k); };
     if (a.length > 1) { $('.a', d).onclick = () => mv(-1); $('.z', d).onclick = () => mv(1); }
     d.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') mv(-1); if (e.key === 'ArrowRight') mv(1); });
@@ -297,7 +341,7 @@
   const setDay = d => { if (d === st.day) { refocus(`#dt${d}`); return; } const dir = d > st.day ? 'day-next' : 'day-prev'; vt(() => { st.day = d; drawTrip(true); refocus(`#dt${d}`); }, dir); };
   function wire() {
     $$('[data-open]').forEach(b => b.onclick = () => openTrip(b.dataset.open)); $$('[data-save]').forEach(b => b.onclick = () => { toggle(b.dataset.save); pop(b); }); $$('[data-lb]').forEach(b => b.onclick = () => light(b.dataset.lb));
-    $$('[data-reel]').forEach(b => b.onclick = () => light(+b.dataset.reel, reel.map(r => ({ m: r.m, cap: rcap(r) })))); cfInit();
+    $$('[data-reel]').forEach(b => b.onclick = () => light(+b.dataset.reel, reelL()));
     const tabs = $$('[role=tab][data-day]');
     tabs.forEach(b => { b.onclick = () => setDay(+b.dataset.day); b.onkeydown = e => { const n = tabs.length, i = +b.dataset.day, k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key]; if (k == null) return; e.preventDefault(); setDay((k + n) % n); }; });
     $$('[data-per]').forEach(b => b.onclick = () => { st.per = b.dataset.per; drawBudget(); wire(); $(`[data-per="${st.per}"]`).focus({ preventScroll: true }); });
@@ -311,49 +355,60 @@
   }
   // the footage wall: a bento of 1 large + 4 small, repeated (the large one swaps sides). Shown in fives so the edges stay straight
   let nReel = 10;
-  const CFN = () => reel.length >= 8 ? 7 : 1; // the first 7 open the section as a coverflow; with a short reel the single photo stays
+  const CFN = () => 1; // the coverflow moved to Places (27 Dec), where every card carries information; the footage band opens with one big photo, then the wall
   const reelN = () => { const a = reel.length - CFN(), n = Math.min(nReel, a); return n >= 5 ? n - n % 5 : n; };
-  const cfH = () => { const L = reel.slice(0, CFN()), N = L.length;
-    return `<div class="fg-p cf" id="cf" role="group" aria-roledescription="carousel" aria-label="${t('cfL')}"><div class="cf-bg" aria-hidden="true"><i></i><i></i></div>
-      <div class="cf-st">${L.map((r, i) => `<button class="cf-c" data-cfi="${i}" tabindex="-1"><span class="sr">${t('photo')}: ${esc(r.name)}</span>${pic(r.m, '34vw', '')}${badge(r)}</button>`).join('')}</div>
-      <div class="cf-ttl" aria-live="polite"><span class="cf-k"></span><b></b></div>
-      <button class="cf-a cf-pv" aria-label="${t('cfP')}">${ic('left')}</button><button class="cf-a cf-nx" aria-label="${t('cfN')}">${ic('right')}</button>
-      <div class="cf-bar">${L.map((r, i) => `<button class="cf-d" data-cfd="${i}" aria-label="${i + 1} / ${N}: ${esc(r.name)}"><i></i></button>`).join('')}</div></div>`; };
-  // coverflow (after the reference the user picked): the photo in the middle is the one shown, the others bend away in 3D; the blurred backdrop
-  // and the big title cross-fade, the bar fills while it waits. Moves on by itself every 5.2 s, only while on screen, never on hover / focus or
-  // with reduced motion. While it moves by itself the title is not announced (aria-live off), when you move it, it is
-  const CF_MS = 5200; let cfT = null, cfIo = null;
-  const cfInit = () => { clearTimeout(cfT); cfIo?.disconnect(); const el = $('#cf'); if (!el) return;
-    const cs = $$('.cf-c', el), ds = $$('.cf-d', el), n = cs.length, bg = $$('.cf-bg i', el), ttl = $('.cf-ttl', el); let a = 0, b = 0, hold = false, seen = false, drag = false, x0 = null;
-    el.style.setProperty('--cfms', CF_MS + 'ms');
-    const src = i => { const g = IMG[reel[i].m]; return g ? `url("isi/media/${g.s}")` : 'none'; };
-    const refill = () => { const i = ds[a]?.firstChild; if (!i) return; i.style.animation = 'none'; void i.offsetWidth; i.style.animation = ''; };
-    const restart = () => { clearTimeout(cfT); const run = !still() && !hold && seen; el.classList.toggle('run', run); ttl.setAttribute('aria-live', run ? 'off' : 'polite'); if (!run) return;
-      refill(); cfT = setTimeout(() => { if (document.hidden) { restart(); return; } go(a + 1); restart(); }, CF_MS); };
-    const go = (k, user) => { a = (k + n) % n;
+  /* ===== places: "Sorot" = a coverflow with an information panel beside it (under it on a phone), "Lihat semua" = the whole grid; kinds of place filter both.
+     It moves only when you move it (arrows, keys, swipe, the bar): the panel holds text to read, so nothing turns by itself.
+     The photo in the middle opens that place's photos; a card of the grid opens into a sheet with everything about the place.
+     A footage photo of a place that is on the page gets "See this place" in the photo viewer. Kinds are keyed by their Indonesian name (same in both languages) */
+  const placeBy = Object.fromEntries(arr(D.places).map(p => [p.name, p]));
+  const reelL = () => reel.map(r => ({ m: r.m, cap: rcap(r), pl: placeBy[r.name] }));
+  const pad2 = k => String(k).padStart(2, '0'), catK = p => String(p.cat?.id ?? p.cat ?? '');
+  const pCats = () => { const m = new Map(); arr(D.places).forEach(p => { const k = catK(p); if (k && !m.has(k)) m.set(k, tx(p.cat)); }); return [...m]; };
+  const pList = () => arr(D.places).filter(p => !st.pcat || catK(p) === st.pcat);
+  const tripsAt = p => trips.filter(x => x.places.includes(p.name));
+  const shotsOf = p => { const seen = new Set(), a = []; [p.img, ...reel.filter(r => r.name === p.name).map(r => r.m)].forEach(m => { if (m && IMG[m] && !seen.has(m)) { seen.add(m); a.push({ m, cap: p.name }); } }); return a; };
+  const pInfo = (p, h = 'h3', pos = '') => { const T = tripsAt(p), n = shotsOf(p).length;
+    return `<div class="kick">${esc(tx(p.cat))}${p.area ? ' · ' + esc(p.area) : ''}${pos}</div><${h} class="pf-h">${esc(p.name)}</${h}>${tx(p.note) ? `<p class="pf-n">${esc(tx(p.note))}</p>` : ''}
+      ${p.tix || arr(p.tips).length ? `<div class="meta">${p.tix ? `<span>${ic('tick')} ${t('tix')} ${tixT(p.tix)}</span>` : ''}${tipT(p.tips)}</div>` : ''}
+      ${T.length ? `<div class="pf-tr"><b>${t('pTrips')}</b>${T.slice(0, 4).map(x => `<a href="${tHref(x.slug)}">${esc(tx(x.title))} ${ic('right')}</a>`).join('')}</div>` : ''}
+      ${n ? `<button class="tlink pf-ph" data-pph>${ic('cam')} ${t('pPh')} · ${n}</button>` : ''}`; };
+  // the sheet a card opens into: its photo grows into the sheet's photo (view transition) where the browser has them and motion is welcome
+  const placeDlg = (p, from) => { const open = () => { const P_ = shotsOf(p);
+      const d = dlg(box(esc(t('sPlaces')), `<div class="pd-p">${pic(p.img, '(max-width:760px) 100vw, 720px', p.name, false)}</div>${pInfo(p, 'h2')}${P_.length > 1 ? `<div class="pd-s">${P_.slice(0, 10).map((y, k) => `<button data-pk="${k}"><span class="sr">${t('photo')} ${k + 1}</span>${pic(y.m, 'thumb', '')}</button>`).join('')}</div>` : ''}`), 'pd');
+      $$('[data-pk]', d).forEach(b => b.onclick = () => light(+b.dataset.pk, P_)); const ph = $('[data-pph]', d); if (ph) ph.onclick = () => light(0, P_);
+      $$('.pf-tr a', d).forEach(a => a.onclick = e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; d.dataset.keep = 1; d.close(); }); return d; };
+    const im = from && $('img', from);
+    if (!im || !document.startViewTransition || still()) { open(); return; }
+    im.style.viewTransitionName = 'pd-ph'; const v = document.startViewTransition(() => { im.style.viewTransitionName = ''; const di = $('.pd-p img', open()); if (di) di.style.viewTransitionName = 'pd-ph'; });
+    v.finished.catch(() => { }).finally(() => $$('.pd-p img').forEach(x => { x.style.viewTransitionName = ''; })); };
+  const pfH = L => `<div class="cf pf" id="pf" role="group" aria-roledescription="carousel" aria-label="${t('pfL')}"><div class="cf-bg" aria-hidden="true"><i></i><i></i></div>
+    <div class="pf-in"><div class="pf-sg"><div class="cf-st">${L.map((p, k) => `<button class="cf-c" data-cfi="${k}" tabindex="-1"><span class="sr">${t('pPh')}: ${esc(p.name)}</span>${pic(p.img, 'cf', '')}</button>`).join('')}</div>
+      ${L.length > 1 ? `<button class="cf-a cf-pv" aria-label="${t('pfP')}">${ic('left')}</button><button class="cf-a cf-nx" aria-label="${t('pfN')}">${ic('right')}</button>
+      <div class="cf-bar">${L.map((p, k) => `<button class="cf-d" data-cfd="${k}" aria-label="${k + 1} / ${L.length}: ${esc(p.name)}"><i></i></button>`).join('')}</div>` : ''}</div>
+      <div class="pf-info"><div class="pf-txt"></div></div></div><p class="sr" aria-live="polite" id="pfs"></p></div>`;
+  const pfInit = () => { const el = $('#pf'); if (!el) return; const L = pList(), cs = $$('.cf-c', el), ds = $$('.cf-d', el), n = cs.length, bg = $$('.cf-bg i', el), box_ = $('.pf-txt', el), sr = $('#pfs', el);
+    let a = Math.min(st.pk || 0, n - 1), b = 0, x0 = null, drag = false, tm = 0; if (!n) return;
+    const go = (k, user) => { a = (k + n) % n; st.pk = a; const p = L[a];
       cs.forEach((c, i) => { let o = i - a; if (o > n / 2) o -= n; if (o < -n / 2) o += n; c.style.setProperty('--o', o); c.style.setProperty('--ao', Math.abs(o)); c.classList.toggle('on', !o); c.tabIndex = o ? -1 : 0; c.setAttribute('aria-hidden', o ? 'true' : 'false'); });
       ds.forEach((d, i) => { d.classList.toggle('on', i === a); d.classList.toggle('past', i < a); if (i === a) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
-      b ^= 1; bg[b].style.backgroundImage = src(a); bg[b].classList.add('on'); bg[b ^ 1].classList.remove('on');
-      const put = () => { $('b', ttl).textContent = reel[a].name; $('.cf-k', ttl).textContent = [tx(reel[a].cat), String(a + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0')].filter(Boolean).join(' · '); ttl.classList.remove('sw'); };
-      if (user === 0 || still()) put(); else { ttl.classList.add('sw'); setTimeout(put, 260); }
-      if (user) restart(); };
-    cs.forEach((c, i) => c.onclick = () => { if (drag) { drag = false; return; } i === a ? light(i, reel.map(r => ({ m: r.m, cap: rcap(r) }))) : go(i, 1); });
+      const g = IMG[p.img]; b ^= 1; bg[b].style.backgroundImage = g ? `url("isi/media/${g.s}")` : 'none'; bg[b].classList.add('on'); bg[b ^ 1].classList.remove('on');
+      const put = () => { box_.innerHTML = pInfo(p, 'h3', n > 1 ? ` · ${pad2(a + 1)} / ${pad2(n)}` : ''); const ph = $('[data-pph]', box_); if (ph) ph.onclick = () => light(0, shotsOf(p)); box_.classList.remove('sw'); };
+      clearTimeout(tm); if (!user || still()) put(); else { box_.classList.add('sw'); tm = setTimeout(put, 220); }
+      if (user) sr.textContent = `${p.name}, ${a + 1} / ${n}`; };
+    cs.forEach((c, i) => c.onclick = () => { if (drag) { drag = false; return; } i === a ? light(0, shotsOf(L[a])) : go(i, 1); });
     ds.forEach((d, i) => d.onclick = () => go(i, 1));
-    $('.cf-pv', el).onclick = () => go(a - 1, 1); $('.cf-nx', el).onclick = () => go(a + 1, 1);
-    el.onkeydown = e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); go(a + (e.key === 'ArrowRight' ? 1 : -1), 1); if (e.target.matches('.cf-c')) cs[a].focus({ preventScroll: true }); else if (e.target.matches('.cf-d')) ds[a].focus({ preventScroll: true }); };
-    const pause = v => { hold = v; restart(); };
-    el.onpointerenter = e => { if (e.pointerType === 'mouse') pause(true); }; el.onpointerleave = e => { if (e.pointerType === 'mouse') pause(false); };
-    el.addEventListener('focusin', () => pause(true)); el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) pause(false); });
-    el.onpointerdown = e => { x0 = e.clientX; drag = false; }; el.onpointerup = e => { if (x0 != null && Math.abs(e.clientX - x0) > 40) { drag = true; go(a + (e.clientX < x0 ? 1 : -1), 1); setTimeout(() => { drag = false; }, 0); } x0 = null; };
-    go(0, 0);
-    if ('IntersectionObserver' in window) { cfIo = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; restart(); }, { threshold: .4 }); cfIo.observe(el); } else { seen = true; restart(); } };
+    if (n > 1) { $('.cf-pv', el).onclick = () => go(a - 1, 1); $('.cf-nx', el).onclick = () => go(a + 1, 1); }
+    el.onkeydown = e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.target.closest('.pf-info')) return; e.preventDefault(); go(a + (e.key === 'ArrowRight' ? 1 : -1), 1); if (e.target.matches('.cf-c')) cs[a].focus({ preventScroll: true }); else if (e.target.matches('.cf-d')) ds[a].focus({ preventScroll: true }); };
+    const sg = $('.pf-sg', el); sg.onpointerdown = e => { x0 = e.clientX; drag = false; }; sg.onpointerup = e => { if (x0 != null && n > 1 && Math.abs(e.clientX - x0) > 40) { drag = true; go(a + (e.clientX < x0 ? 1 : -1), 1); setTimeout(() => { drag = false; }, 0); } x0 = null; };
+    go(a, 0); };
   const reelH = () => { const S_ = D.stats || {}, f = reel[0], n = (v, k) => +v ? `<div>${ic(k[0])}<span><b data-n="${+v}">${Number(v).toLocaleString(loc())}</b><small>${t(k[1])}</small></span></div>` : '';
     const stats = `<div class="stats">${n(S_.ph, ['cam', 'stPh'])}${n(S_.vh, ['vid', 'stVid'])}${n(S_.pl, ['pin', 'stPl'])}${n(S_.dd, ['drone', 'stDr'])}</div>`;
     const head = CFN() > 1 ? `<div class="wrap"><div class="fg-t fg-h"><div>${st.kF}<h2>${rich(t('fT'))}</h2><p>${t('fP')}</p></div>${stats}</div></div>${cfH()}<div class="wrap">` // the big stage: header row, then the coverflow across the band
       : `<div class="wrap"><div class="fg"><div class="fg-t">${st.kF}<h2>${rich(t('fT'))}</h2><p>${t('fP')}</p>${stats}</div>
       <button class="fg-p" data-reel="0"><span class="sr">${t('photo')}:</span> ${pic(f.m, '55vw', '')}${badge(f)}<span class="cap"><b>${esc(f.name)}</b>${esc(tx(f.cat))}</span></button></div>`;
     return `${head}
-      ${reel.length > CFN() ? `<div class="reel">${reel.slice(CFN(), CFN() + reelN()).map((r, i) => tileT(r, i + CFN())).join('')}</div>${reel.length - CFN() - reelN() >= 5 ? `<div class="more"><button class="btn light" id="rmore">${t('more')} ${ic('right')}</button></div>` : ''}` : ''}</div>`; };
+      ${reel.length > CFN() ? `<div class="reel">${reel.slice(CFN(), CFN() + reelN()).map((r, i) => tileT(r, i + CFN(), i % 10 === 0 || i % 10 === 5 ? '(max-width:620px) 100vw, 50vw' : '(max-width:620px) 50vw, 25vw')).join('')}</div>${reel.length - CFN() - reelN() >= 5 ? `<div class="more"><button class="btn light" id="rmore">${t('more')} ${ic('right')}</button></div>` : ''}` : ''}</div>`; };
   // more = "Show more": the new tiles come in staggered and keyboard focus moves to the first of them
   const drawReel = more => { const el = $('#footage'); if (!el) return; const old = $$('.reel .tile', el).length; el.innerHTML = reelH(); wire();
     if (more) { const nw = $$('.reel .tile', el).slice(old); stag(nw); nw[0]?.focus({ preventScroll: true }); }
@@ -422,18 +477,28 @@
   // trip not found (unknown or mistyped slug): say what happened and where to go next
   const nfH = () => `<section class="s tpage nf"><div class="wrap"><div class="kick">${t('sNotes')}</div><h1 id="trip-h" tabindex="-1">${rich(t(NF ? 'pnfT' : 'nfT'))}</h1><p>${t(NF ? 'pnfP' : 'nfP')}</p><div class="hero-b"><a class="btn" href="trips">${t('seeAll')} ${ic('right')}</a><a class="tlink" href="./">${t('home')}</a></div></div></section>`;
   // the places: six in a calm grid of three; "Show all" brings in the rest (staggered, focus on the first new one)
-  const PL = 6;
-  const placeH = (p, i) => `<article class="cd"${!st.allP && i >= PL ? ' hidden' : ''}><div class="cd-p">${pic(p.img, '', p.name)}</div><div class="cd-b"><div class="kick">${esc(tx(p.cat))}${p.area ? ' · ' + esc(p.area) : ''}</div><h3>${esc(p.name)}</h3>${tx(p.note) ? `<p>${esc(tx(p.note))}</p>` : ''}<div class="meta">${p.tix ? `<span>${ic('tick')} ${t('tix')} ${tixT(p.tix)}</span>` : ''}${tipT(p.tips)}</div></div></article>`;
-  const wirePlaces = () => { const b = $('#pmore'); if (!b) return; b.onclick = () => { st.allP = true; const hs = $$('#plc > [hidden]'); hs.forEach(e => { e.hidden = false; e.classList.remove('rv'); io?.unobserve(e); }); stag(hs); b.parentElement.remove(); if (hs[0]) { hs[0].tabIndex = -1; hs[0].focus({ preventScroll: true }); } }; };
+  const pvOn = () => arr(D.places).length >= 3 && st.pv !== 'grid';
+  const placeH = (p, i) => `<article class="cd"><div class="cd-p">${pic(p.img, 'card', '')}</div><div class="cd-b"><div class="kick">${esc(tx(p.cat))}${p.area ? ' · ' + esc(p.area) : ''}</div><h3><button class="cd-o" data-pd="${i}">${esc(p.name)}</button></h3>${tx(p.note) ? `<p>${esc(tx(p.note))}</p>` : ''}<div class="meta">${p.tix ? `<span>${ic('tick')} ${t('tix')} ${tixT(p.tix)}</span>` : ''}${tipT(p.tips)}</div></div></article>`;
+  const pBar = () => { const K = pCats(), N = arr(D.places).length; if (K.length < 2 && N < 3) return '';
+    return `<div class="pbar">${K.length > 1 ? `<div class="flt" role="group" aria-label="${t('pCat')}">${[['', t('all')], ...K].map(([v, l]) => `<button data-pc="${esc(v)}" aria-pressed="${(st.pcat || '') === v}">${esc(l)}</button>`).join('')}</div>` : '<span></span>'}
+      ${N >= 3 ? `<div class="sg" role="group" aria-label="${t('pView')}"><button data-pv="flow" aria-pressed="${pvOn()}">${t('pvFlow')}</button><button data-pv="grid" aria-pressed="${!pvOn()}">${t('pvGrid')} · ${N}</button></div>` : ''}</div>`; };
+  const pBody = () => pvOn() ? pfH(pList()) : `<div class="wrap"><div class="cards" id="plc">${pList().map(placeH).join('')}</div></div>`;
+  const wirePlaces = () => { const sec = $('#places'); if (!sec) return; const L = pList();
+    $$('[data-pd]', sec).forEach(b => b.onclick = () => placeDlg(L[+b.dataset.pd], b.closest('.cd')));
+    $$('[data-pc]', sec).forEach(b => b.onclick = () => { if ((st.pcat || '') === b.dataset.pc) return; st.pcat = b.dataset.pc; st.pk = 0; redrawP(); });
+    $$('[data-pv]', sec).forEach(b => b.onclick = () => { const g = b.dataset.pv === 'grid'; if (g === !pvOn()) return; st.pv = g ? 'grid' : 'flow'; redrawP(); });
+    pfInit(); };
+  const redrawP = () => { const sec = $('#places'); $$('[data-pc]', sec).forEach(x => x.setAttribute('aria-pressed', x.dataset.pc === (st.pcat || ''))); $$('[data-pv]', sec).forEach(x => x.setAttribute('aria-pressed', (x.dataset.pv === 'grid') === !pvOn()));
+    $('#pbox').innerHTML = pBody(); wirePlaces(); stag($$('#plc > .cd')); const f = $('#pf'); if (f && !still()) { f.classList.add('pf-new'); f.addEventListener('animationend', () => f.classList.remove('pf-new'), { once: true }); } };
   // phone menu: Escape or a click outside closes it (Escape puts focus back on the menu button)
   const closeMenu = back => { const nv = $('#nav'), mb = $('#mnu'); if (!nv?.classList.contains('open')) return; nv.classList.remove('open'); mb?.setAttribute('aria-expanded', 'false'); solid(); if (back) mb?.focus(); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#nav')?.classList.contains('open')) { e.preventDefault(); closeMenu(true); } });
   document.addEventListener('click', e => { if ($('#nav')?.classList.contains('open') && !e.target.closest?.('#nav, #mnu')) closeMenu(false); });
   function drawPage() {
-    no = 0; document.documentElement.lang = lang; setTitle(); const sk = document.querySelector('.skip'); if (sk) sk.textContent = t('skip');
+    no = 0; document.documentElement.lang = lang; setTitle(); const sk = document.querySelector('.skip'); if (sk) { sk.textContent = t('skip'); sk.onclick = e => { const m = $('#main'); if (!m) return; e.preventDefault(); m.focus({ preventScroll: true }); m.scrollIntoView(); }; }
     const H = D.hero || {}, A = D.about && typeof D.about === 'object' ? D.about : null, aName = String(A?.name || ''), places = arr(D.places), ideas = arr(D.ideas), faq = arr(D.faq), links = arr(D.links), strip = arr(D.strip), EX = D.explore || {};
     const anyCost = trips.some(x => x.cost), home = PAGE === 'home', BR = D.brand || 'EXPLORE-IN';
-    const k1 = kick(t('sTrips')); st.kF = reel.length ? kick(t('sFoot')) : ''; if (trips.length) { st.k2 = kick(t('sNotes')); st.k3 = anyCost ? kick(t('sBudget')) : ''; }
+    const k1 = kick(t('sTrips')); const FOOT = reel.length && !D.noFoot; st.kF = FOOT ? kick(t('sFoot')) : ''; // the band can be hidden in the CMS (its photos still serve the fan and the places) if (trips.length) { st.k2 = kick(t('sNotes')); st.k3 = anyCost ? kick(t('sBudget')) : ''; }
     // place in the fan: --k = offset from the middle card (signed), --a = distance (the middle card is on top; phones hide the outer ones)
     const fanPos = (i, n) => { const k = i - (n - 1) / 2, a = Math.round(Math.abs(k)); return `style="--k:${k.toFixed(1)};--a:${a}" data-a="${a}"`; };
     const fan = reel.length ? reel.slice(0, 7) : trips.map(x => ({ m: x.cover, name: tx(x.title), slug: x.slug })).filter(r => IMG[r.m]).slice(0, 7);
@@ -445,20 +510,20 @@
     const made = String(C.made || ''), mD = new Date(made), mOk = made && !isNaN(mD);
     root.innerHTML = `${C.preview ? `<div class="prev">${t('prev')}</div>` : ''}
     <header><div class="wrap hd">${logo}
-      <nav id="nav" aria-label="Menu"><a href="${home ? '#explore' : 'trips'}" ${PAGE === 'trips' ? 'aria-current="page"' : ''}>${t('nTrips')}</a>${reel.length ? `<a href="${H0}#footage">${t('nFoot')}</a>` : ''}${places.length ? `<a href="${H0}#places">${t('nPlaces')}</a>` : ''}${ideas.length ? `<a href="${H0}#ideas">${t('sIdeas')}</a>` : ''}${A ? `<a href="${H0}#story">${t('nAbout')}</a>` : ''}${faq.length ? `<a href="${H0}#faq">${t('nFaq')}</a>` : ''}</nav>
+      <nav id="nav" aria-label="Menu"><a href="${home ? '#explore' : 'trips'}" ${PAGE === 'trips' ? 'aria-current="page"' : ''}>${t('nTrips')}</a>${FOOT ? `<a href="${H0}#footage">${t('nFoot')}</a>` : ''}${places.length ? `<a href="${H0}#places">${t('nPlaces')}</a>` : ''}${ideas.length ? `<a href="${H0}#ideas">${t('sIdeas')}</a>` : ''}${A ? `<a href="${H0}#story">${t('nAbout')}</a>` : ''}${faq.length ? `<a href="${H0}#faq">${t('nFaq')}</a>` : ''}</nav>
       ${langSw()}<a class="btn go" href="${H0}#explore">${t('find')}</a><button class="sv" id="sv" aria-label="${t('saved')}">${ic('mark')}<span>${t('saved')}</span><i id="svn" ${saved().length ? '' : 'hidden'}>${saved().length}</i></button><button class="mnu" id="mnu" aria-label="${t('menu')}" aria-expanded="false" aria-controls="nav">${ic('menu')}</button></div></header>
-    ${PAGE === 'trips' ? `<main id="main" tabindex="-1" style="outline:none">${allH()}</main>` : PAGE === 'trip' ? `<main id="main" tabindex="-1" style="outline:none">${st.miss ? nfH() : trips.length ? `<section class="s route tpage" id="trip"></section>${anyCost ? '<section class="s" id="budget"></section>' : ''}` : `<section class="s tpage"><div class="wrap"><div class="none">${t('noT')}</div></div></section>`}</main>` : `<main id="main" tabindex="-1" style="outline:none"><div class="hero ${fan.length > 2 ? '' : 'nofan'}"><div class="hero-bg">${pic(H.img || reel[0]?.m, '100vw', '', false)}</div><div class="hero-in wrap"><div class="kick">${esc(tx(H.kick))}</div><h1>${words(tx(H.title))}</h1><p class="lead">${esc(tx(H.lead))}</p>${tx(H.sub) ? `<p class="sub">${esc(tx(H.sub))}</p>` : ''}
-        <div class="hero-b"><a class="btn" href="#explore">${t('find')} ${ic('arr')}</a>${trips.length > 2 ? `<button class="tlink" id="qz">${t('help')} ${ic('right')}</button>` : reel.length ? `<a class="tlink" href="#footage">${t('sFoot')} ${ic('right')}</a>` : ''}</div></div>
-        ${fan.length > 2 ? `<div class="fan">${fan.map((r, i) => reel.length ? `<button class="fc" ${fanPos(i, fan.length)} data-reel="${i}"><span class="sr">${t('photo')}: ${esc(r.name)}</span>${pic(r.m, '200px', '', i > 2)}${badge(r)}</button>` : `<a class="fc" ${fanPos(i, fan.length)} href="${tHref(r.slug)}" aria-label="${esc(`${t('read')}: ${r.name}`)}">${pic(r.m, '200px', r.name, i > 2)}</a>`).join('')}</div>` : ''}</div>
+    ${PAGE === 'trips' ? `<main id="main" tabindex="-1" style="outline:none">${allH()}</main>` : PAGE === 'trip' ? `<main id="main" tabindex="-1" style="outline:none">${st.miss ? nfH() : trips.length ? `<section class="s route tpage" id="trip"></section>${anyCost ? '<section class="s" id="budget"></section>' : ''}<nav class="tend" id="tend" aria-label="${t('moreT')}"></nav>` : `<section class="s tpage"><div class="wrap"><div class="none">${t('noT')}</div></div></section>`}</main>` : `<main id="main" tabindex="-1" style="outline:none"><div class="hero ${fan.length > 2 ? '' : 'nofan'}"><div class="hero-bg">${pic(H.img || reel[0]?.m, '100vw', '', 'hi')}</div><div class="hero-in wrap"><div class="kick">${esc(tx(H.kick))}</div><h1>${words(tx(H.title))}</h1><p class="lead">${esc(tx(H.lead))}</p>${tx(H.sub) ? `<p class="sub">${esc(tx(H.sub))}</p>` : ''}
+        <div class="hero-b"><a class="btn" href="#explore">${t('find')} ${ic('arr')}</a>${trips.length > 2 ? `<button class="tlink" id="qz">${t('help')} ${ic('right')}</button>` : FOOT ? `<a class="tlink" href="#footage">${t('sFoot')} ${ic('right')}</a>` : ''}</div></div>
+        ${fan.length > 2 ? `<div class="fan">${fan.map((r, i) => reel.length ? `<button class="fc" ${fanPos(i, fan.length)} data-reel="${i}"><span class="sr">${t('photo')}: ${esc(r.name)}</span>${pic(r.m, fanSz(r.m), '', i > 2)}${badge(r)}</button>` : `<a class="fc" ${fanPos(i, fan.length)} href="${tHref(r.slug)}" aria-label="${esc(`${t('read')}: ${r.name}`)}">${pic(r.m, fanSz(r.m), r.name, i > 2)}</a>`).join('')}</div>` : ''}</div>
       ${tx(H.cap) ? `<p class="hero-cap"><b>${esc(tx(H.cap))}</b>${tx(H.capt) ? ' · ' + esc(tx(H.capt)) : ''}</p>` : ''}
       ${strip.length ? `<div class="strip"><div class="wrap">${strip.map(x => `<span>${ic('ok')}${esc(tx(x))}</span>`).join('')}</div></div>` : ''}
       <section class="s" id="explore"><div class="wrap">${head(k1, tx(EX.title), tx(EX.text))}
         <div id="tlist" class="tgrid ${hlT.length === 1 ? 'one' : ''}">${listT()}</div>${trips.length > hlT.length ? `<div class="more allm"><a class="btn light" href="trips">${t('seeAll')} · ${trips.length} ${ic('right')}</a></div>` : ''}</div></section>
-      ${reel.length ? `<section class="s foot" id="footage"></section>` : ''}
+      ${FOOT ? `<section class="s foot" id="footage"></section>` : ''}
 
-      ${places.length ? `<section class="s" id="places"><div class="wrap">${head(kick(t('sPlaces')), t('pT'), t('pP'))}<div class="cards" id="plc">${places.map(placeH).join('')}</div>${!st.allP && places.length > PL ? `<div class="more"><button class="btn light" id="pmore" aria-controls="plc" aria-expanded="false">${t('allP')} · ${places.length} ${ic('right')}</button></div>` : ''}</div></section>` : ''}
-      ${ideas.length ? `<section class="s" id="ideas" ${places.length ? 'style="padding-top:0"' : ''}><div class="wrap">${head(kick(t('sIdeas')), t('iT'), t('iP'))}<div class="cards">${ideas.map(p => `<article class="cd"><div class="cd-p">${pic(p.img, '')}<span class="tag idea">${t('idea')}</span></div><div class="cd-b"><div class="kick">${cnt(+p.days || 1, 'day')}${p.km ? ` · ± ${Math.round(p.km)} km` : ''}</div><h3>${esc(tx(p.title))}</h3><p>${esc(arr(p.places).join(' → '))}</p>${p.pp ? `<div class="chips"><span>± ${rp(p.pp)} ${t('perO')}</span></div>` : ''}</div></article>`).join('')}</div></div></section>` : ''}
-      ${A ? `<section class="s" id="story" style="padding-top:${anyCost || places.length || ideas.length ? 0 : ''}"><div class="wrap"><div class="story"><div class="story-p">${pic(A.img, '50vw')}<p>${esc(tx(A.quote))}</p></div><div class="story-t">${kick(`${t('sAbout')} ${aName.split(' ')[0]}`)}<h2>${rich(tx(A.title))}</h2><p>${esc(tx(A.text))}</p><div class="sig">${esc(aName)}</div><div class="kick r">${esc(tx(A.role))}</div>${links.length ? `<div class="soc">${links.map(u => `<a class="tlink" href="${esc(u.url)}" target="_blank" rel="noopener noreferrer">${esc(u.name)} ${ic('arr')}</a>`).join('')}</div>` : ''}</div></div></div></section>` : ''}
+      ${places.length ? `<section class="s" id="places"><div class="wrap">${head(kick(t('sPlaces')), t('pT'), t('pP'))}${pBar()}</div><div id="pbox">${pBody()}</div></section>` : ''}
+      ${ideas.length ? `<section class="s" id="ideas" ${places.length ? 'style="padding-top:0"' : ''}><div class="wrap">${head(kick(t('sIdeas')), t('iT'), t('iP'))}<div class="cards">${ideas.map(p => `<article class="cd"><div class="cd-p">${pic(p.img, 'card')}<span class="tag idea">${t('idea')}</span></div><div class="cd-b"><div class="kick">${cnt(+p.days || 1, 'day')}${p.km ? ` · ± ${Math.round(p.km)} km` : ''}</div><h3>${esc(tx(p.title))}</h3><p>${esc(arr(p.places).join(' → '))}</p>${p.pp ? `<div class="chips"><span>± ${rp(p.pp)} ${t('perO')}</span></div>` : ''}</div></article>`).join('')}</div></div></section>` : ''}
+      ${A ? `<section class="s" id="story" style="padding-top:${anyCost || places.length || ideas.length ? 0 : ''}"><div class="wrap"><div class="story"><div class="story-p">${pic(A.img, '50vw', aName)}<p>${esc(tx(A.quote))}</p></div><div class="story-t">${kick(`${t('sAbout')} ${aName.split(' ')[0]}`)}<h2>${rich(tx(A.title))}</h2><p>${esc(tx(A.text))}</p><div class="sig">${esc(aName)}</div><div class="kick r">${esc(tx(A.role))}</div>${links.length ? `<div class="soc">${links.map(u => `<a class="tlink" href="${esc(u.url)}" target="_blank" rel="noopener noreferrer">${esc(u.name)} ${ic('arr')}</a>`).join('')}</div>` : ''}</div></div></div></section>` : ''}
       ${faq.length ? `<section class="s" id="faq" style="padding-top:0"><div class="wrap fq"><div>${kick(t('sFaq'))}<h2>${rich(t('faqT'))}</h2></div><div>${faq.map(f => `<details><summary>${esc(tx(f.q))}</summary><p>${esc(tx(f.a))}</p></details>`).join('')}</div></div></section>` : ''}
       <div class="end">${(() => { const E = D.end || {}, m = E.img || reel[Math.min(reel.length - 1, 2)]?.m; return (m ? pic(m, '100vw') : '') + `<div class="kick">${tx(E.kick) ? esc(tx(E.kick)) : t('endK')}</div><h2>${tx(E.title) ? rich(tx(E.title)) : rich(t('endT'))}</h2>`; })()}<a class="btn light" href="#explore">${t('find')} ${ic('arr')}</a></div></main>`}
     <footer><div class="wrap ft">${flogo}<span>© ${mOk ? made.slice(0, 4) + ' ' : ''}${esc(aName || BR)}</span>${mOk ? `<span>${t('upd')} ${mD.toLocaleDateString(loc(), dF)}</span>` : ''}</div></footer>`;
@@ -479,16 +544,17 @@
   addEventListener('hashchange', () => { const s = (/^#trip\/([\w-]+)/.exec(location.hash) || [])[1]; if (s) openTrip(s); });
 })().catch(e => { console.error(e); const r = document.getElementById('root'); if (r && !r.querySelector('main')) r.innerHTML = '<main class="soon" id="main"><p role="alert">The page couldn\'t load. Try again in a moment.</p></main>'; });
 // photos with an own area per shape: each frame takes the area of the shape closest to it (banner, wide, PDF, card, phone)
-(() => { const AS = [['ban', 3.5], ['wide', 16 / 9], ['pdf', 186 / 88], ['card', 4 / 3], ['phone', 9 / 16]];
+(() => { const AS = [['ban', 3.5], ['pdf', 186 / 88], ['wide', 16 / 9], ['card', 4 / 3], ['sq', 1], ['por', 3 / 4], ['phone', 9 / 16]]; // same list as CROP_AS in the dashboard
   const pick = r => AS.reduce((b, s) => Math.abs(Math.log(r / s[1])) < Math.abs(Math.log(r / b[1])) ? s : b)[0];
-  const run = () => document.querySelectorAll('img[data-crs]').forEach(im => { const b = im.parentElement.getBoundingClientRect(); if (!b.height) return; let s; try { s = JSON.parse(im.dataset.crs); } catch { return; }
+  // the photo's own frame (layout size: no turn, zoom or 3D bend in it). The box around it can be a whole card, like "trip berikutnya"
+  const run = () => document.querySelectorAll('img[data-crs]').forEach(im => { const b = { width: im.offsetWidth, height: im.offsetHeight }; if (!b.height) return; let s; try { s = JSON.parse(im.dataset.crs); } catch { return; }
     const c = s[pick(b.width / b.height)]; if (!c || im.dataset.crk === pick(b.width / b.height)) return; im.dataset.crk = pick(b.width / b.height);
     im.style.objectPosition = c.x + '% ' + c.y + '%'; const z = +c.z || 1; im.style.scale = im.dataset.crh !== 'pos' && z > 1 ? z : ''; im.style.transformOrigin = c.x + '% ' + c.y + '%'; });
   let q = 0; const later = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); };
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('resize', () => { document.querySelectorAll('img[data-crk]').forEach(i => delete i.dataset.crk); later(); }); })();
 // straightened photos: turn by a degrees and zoom just enough that no empty corner shows in this frame
 (() => { const k = (a, r) => { const t = Math.abs(a) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return Math.max(c + s / r, c + s * r); };
-  const run = () => document.querySelectorAll('img[data-cra]').forEach(im => { if (im.dataset.crh === 'pos') return; const b = im.parentElement.getBoundingClientRect(); if (!b.height) return; const a = +im.dataset.cra, r = b.width / b.height;
+  const run = () => document.querySelectorAll('img[data-cra]').forEach(im => { if (im.dataset.crh === 'pos') return; const b = { width: im.offsetWidth, height: im.offsetHeight }; if (!b.height) return; const a = +im.dataset.cra, r = b.width / b.height;
     const z = +im.dataset.crz || 1; im.style.rotate = a + 'deg'; im.style.scale = (z * k(a, r)).toFixed(3); });
   let q = 0; const later = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); };
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('resize', later); })();
