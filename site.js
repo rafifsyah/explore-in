@@ -409,10 +409,10 @@
     if (!im || !document.startViewTransition || still()) { open(); return; }
     im.style.viewTransitionName = 'pd-ph'; const v = document.startViewTransition(() => { im.style.viewTransitionName = ''; const di = $('.pd-p img', open()); if (di) di.style.viewTransitionName = 'pd-ph'; });
     v.finished.catch(() => { }).finally(() => $$('.pd-p img').forEach(x => { x.style.viewTransitionName = ''; })); };
-  /* groups of kinds for the Sorot view: beaches on their own, then nature, then stays and food; a kind with 5+ places gets its own coverflow. The order inside a group = your order */
+  /* groups of kinds for the Sorot view: beaches on their own, then nature, then stays and food; always these three, however many places each kind has. The order inside a group = your order */
   const STOPK = ['Penginapan', 'Makan & ngopi', 'Oleh-oleh', 'Hotel & Resort', 'Resto & Cafe'];
   const pGroups = () => { const P = arr(D.places), by = new Map(); P.forEach(p => { const k = catK(p); by.set(k, (by.get(k) || 0) + 1); });
-    const own = [...by].filter(([k, n]) => k === 'Pantai' || n >= 5).map(([k]) => k), mk = (id, ks, name) => { if (!ks.length) return null; const L = P.filter(p => ks.includes(catK(p))); return { id, L, stop: ks.every(k => STOPK.includes(k)), name: ks.length === 1 ? tx(L[0].cat) : name }; };
+    const own = [...by.keys()].filter(k => k === 'Pantai'), mk = (id, ks, name) => { if (!ks.length) return null; const L = P.filter(p => ks.includes(catK(p))); return { id, L, stop: ks.every(k => STOPK.includes(k)), name: ks.length === 1 ? tx(L[0].cat) : name }; };
     const rest = [...by.keys()].filter(k => !own.includes(k));
     return [...own.map(k => mk(k, [k])), mk('nat', rest.filter(k => !STOPK.includes(k)), t('gNat')), mk('stop', rest.filter(k => STOPK.includes(k)), t('gStop'))].filter(Boolean)
       .sort((x, y) => x.stop - y.stop || (y.id === 'Pantai') - (x.id === 'Pantai') || y.L.length - x.L.length); };
