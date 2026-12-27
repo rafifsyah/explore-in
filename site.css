@@ -58,6 +58,16 @@ body.solid header{background:rgba(242,244,241,.94);backdrop-filter:blur(12px);-w
 .hero-bg{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:0 0 clamp(24px,4vw,48px) clamp(24px,4vw,48px);background:linear-gradient(170deg,#5E8F86,#3B7A8C 55%,#15313B)}
 /* the photo is 48px taller than its frame so the scroll parallax (max 40px) never shows an edge */
 .hero-bg img{width:100%;height:calc(100% + 48px);margin-top:-48px;max-width:none;object-fit:cover;translate:0 var(--py,0px)}
+/* layered opening (site.js heroLayer): the photo, a big word on the sky, the same photo again in front cut along the sky line */
+.hero-bg .hfg{position:absolute;left:0;top:0}
+.hero-wl{position:absolute;inset:0;pointer-events:none}
+.hero-wd{position:absolute;left:0;right:0;text-align:center;font-family:var(--disp);font-weight:700;line-height:.8;letter-spacing:-.02em;text-transform:uppercase;color:#fff;white-space:nowrap;pointer-events:none;user-select:none;translate:0 var(--wy,0px);text-shadow:0 10px 60px rgba(21,49,59,.25)}
+.hero:not(.hl,.hp) .hfg,.hero:not(.hl,.hp) .hero-wl{display:none}
+.hero.hl{align-items:stretch;text-align:left;padding-top:130px}
+.hero.hl .hero-in{align-items:flex-start;max-width:600px;margin:0 0 0 clamp(20px,6vw,110px);padding:0}
+.hero.hl h1{font-size:clamp(30px,2.7vw,44px);margin:18px 0 12px}.hero.hl .lead{font-size:16px}.hero.hl .sub{max-width:520px}.hero.hl .hero-b{justify-content:flex-start;margin-top:20px}.hero.hl .fan,.hero.hp .fan{margin-top:auto}
+.hero.hp{padding-top:92px;min-height:min(100svh,1000px)}
+.hero.hp h1{font-size:clamp(32px,9vw,60px);margin:14px 0 10px}.hero.hp .lead{font-size:clamp(15px,2.2vw,18px);line-height:1.5}.hero.hp .sub{font-size:14px;margin-top:6px}.hero.hp .hero-b{margin-top:16px}
 /* calm Samudra veil: never below .36 anywhere, about .67 behind the text block, so white text stays >= 4.5:1 even on a white sky */
 .hero-bg:after{content:"";position:absolute;inset:0;background:radial-gradient(70% 52% at 50% 36%,rgba(21,49,59,.52) 0,rgba(21,49,59,.46) 45%,rgba(21,49,59,0) 100%),linear-gradient(180deg,rgba(21,49,59,.6) 0,rgba(21,49,59,.36) 36%,rgba(21,49,59,.4) 68%,rgba(21,49,59,.74) 100%)}
 .hero-in{max-width:980px;display:flex;flex-direction:column;align-items:center}
@@ -319,6 +329,8 @@ footer .logo img{width:64px}
   @keyframes para{from{translate:0 0}to{translate:0 40px}}
   .hero-bg img{animation:para linear both;animation-timeline:scroll(root);animation-range:0px 900px}
   .hero.intro .hero-bg img{animation:settle 2.4s var(--ease-out) backwards,para linear both;animation-timeline:auto,scroll(root);animation-range:normal,0px 900px}
+  @keyframes wrise{from{translate:0 0}to{translate:0 -180px}}
+  .hero-wd{animation:wrise linear both;animation-timeline:scroll(root);animation-range:0px 900px}
 }
 
 /* section images: they fade in with the block and settle from a hair larger. No wipe and nothing moving up from below */
@@ -372,7 +384,7 @@ html[data-vt^=day]::view-transition-old(trip),html[data-vt^=day]::view-transitio
   *,*:before,*:after{transition:none!important;animation:none!important}
   .rv{opacity:1;transform:none}
   dialog[open],dialog[open]::backdrop,.t-in,.hd nav.open{animation:fade 150ms linear!important}
-  .hero-bg img{translate:none!important}
+  .hero-bg img,.hero-wd{translate:none!important}
   .hero-in{opacity:1!important;translate:none!important}.sh.rv h2{clip-path:none!important;translate:none!important}
 }
 
@@ -506,3 +518,63 @@ dialog.pd{width:min(760px,calc(100vw - 24px))}.pd .db{padding-top:20px}
 @media(max-width:860px){.pf-in{grid-template-columns:1fr;padding:22px 14px 30px;gap:6px}.pf-sg{height:min(480px,calc((100vw - 56px) * .62 * 4 / 3 + 66px))}.pf .cf-c{height:auto;width:62%}.pf .cf-a{width:42px;height:42px}.pf-n{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.pf-txt,.pf-txt>*,.pf.pf-new,.cd{transition:none!important;animation:none!important}.cd:hover{transform:none}}
 @media print{.pf-sg,.pbar .sg,.pf .cf-bg{display:none}.pf{background:none;color:#000}.pf .pf-h,.pf .pf-n,.pf .kick,.pf .meta{color:#000}}
+
+/* (80) Places "Sorot": full screen, one coverflow per group of kinds */
+.pf{margin:0;border-radius:0;min-height:min(100svh,1000px);display:flex;align-items:center}
+.pf>.pf-in{flex:1;max-width:1560px;padding:clamp(28px,4vw,64px) clamp(18px,5vw,88px)}
+.pf-sg{height:clamp(480px,80svh,880px)}
+.pf .cf-c{max-height:820px}
+.pf-n{font-size:clamp(17px,1.25vw,20px);max-width:58ch}
+.pf-h{font-size:clamp(38px,5.2vw,84px)}
+.pf.pf-r .pf-in{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.pf.pf-r .pf-sg{order:2}
+.pf-gs{display:grid}
+/* the kind's name stands inside its section, above the place, and stays while the places change */
+.pf-gs{gap:clamp(14px,1.6vw,26px)}
+.pf-gh{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding-bottom:16px;margin-bottom:clamp(20px,2.4vw,36px);border-bottom:1px solid rgba(255,255,255,.24)}
+.pf .pf-gh h3{font:italic 400 clamp(26px,2.5vw,42px)/1.1 var(--serif);letter-spacing:-.01em;margin:0;color:var(--pasir)}
+.pf-gh span{color:#dbe7e6;font:500 15px/1 var(--sans);white-space:nowrap}
+@media(max-width:860px){.pf{min-height:0;display:block}.pf.pf-r .pf-in{grid-template-columns:1fr}.pf.pf-r .pf-sg{order:0}.pf-sg{height:min(560px,calc((100vw - 40px) * .7 * 4 / 3 + 66px))}.pf .cf-c{width:70%}.pf-h{font-size:clamp(32px,9vw,44px)}}
+/* the statement under the opening cards: set as large as the section titles, with the four promises as one ruled row */
+.hero-cap{margin:clamp(196px,12vw,214px) auto 0;max-width:1100px;font-family:var(--disp);font-size:clamp(38px,5vw,76px);font-weight:400;line-height:1.04;letter-spacing:-.03em;color:var(--ink);text-wrap:balance}
+.hero-cap b{font-weight:400}
+.hero-cap span{display:block;max-width:24em;margin:clamp(14px,1.4vw,22px) auto 0;font:italic 400 clamp(20px,2.1vw,32px)/1.35 var(--serif);letter-spacing:-.01em;color:var(--olive);text-wrap:balance}
+.hero.nofan+.hero-cap{margin-top:clamp(48px,6vw,90px)}
+.strip .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;padding-top:clamp(36px,4.4vw,68px);padding-bottom:clamp(8px,1.4vw,20px)}
+.strip span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:clamp(84px,8vw,120px);padding:14px 22px;border:0;border-radius:0;background:none;border-top:1px solid #b9c8c8;border-bottom:1px solid #b9c8c8;font:500 clamp(18px,1.55vw,24px)/1.25 var(--disp);letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
+.strip span+span{box-shadow:-1px 0 0 #b9c8c8}
+@media(max-width:860px){.hero-cap{margin-top:116px}.strip .wrap{grid-template-columns:1fr 1fr;padding-bottom:1px}.strip span{border-bottom:0;padding:14px 12px}.strip span:nth-child(odd){box-shadow:none}.strip .wrap{background:linear-gradient(#b9c8c8,#b9c8c8) bottom/calc(100% - 2*var(--pad)) 1px no-repeat}}
+@media(max-width:620px){.hero-cap{margin-top:92px}}
+/* layered opening on a short laptop screen: the words closer together, so the land and you still show above the cards */
+@media(max-height:820px){.hero.hl{padding-top:94px}.hero.hl .hero-in{max-width:760px}.hero.hl h1{font-size:clamp(28px,2.5vw,36px);margin:12px 0 8px}.hero.hl .hero-b{margin-top:14px}}
+/* the trip's cover on top of its page: the card's photo lands here */
+.tcv{height:clamp(190px,40svh,440px);border-radius:var(--r);overflow:hidden;background:#d5e0df;margin-bottom:clamp(26px,4vw,56px)}
+.tcv img{width:100%;height:100%;object-fit:cover;object-position:50% 72%;display:block}
+@media(max-width:860px){.tcv{height:clamp(240px,46svh,440px)}}
+@media print{.tcv{display:none}}
+/* one photo that stays while the rest changes */
+::view-transition-group(ph-go){animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.1,1);border-radius:22px;overflow:clip;z-index:5}
+::view-transition-old(ph-go),::view-transition-new(ph-go){width:100%;height:100%;object-fit:cover;overflow:clip}
+html[data-vt=page]{overflow-anchor:none;scroll-behavior:auto}
+html[data-vt=page] #root>header{view-transition-name:hd}
+::view-transition-group(hd){z-index:6}
+html[data-vt=page]::view-transition-new(trip){animation:vt-in-up var(--dur-4) var(--ease-out) both}
+html[data-vt=page]::view-transition-old(trip){animation:fade-out var(--dur-3) var(--ease-io) both}
+/* magnetic buttons: the icon leans a little further than its button */
+.btn .i,.cf-a .i,.tnb .i{translate:calc(var(--mx,0px) * .35) calc(var(--my,0px) * .35)}
+/* trip cards fill their row whatever the number: 1 left over = the whole row, 2 = halves (3 of four = thirds) */
+.tc-b .chips:has(+.est),.tc-b .pl:has(+.est){margin-bottom:22px}.tc:not(.big) .tc-b .est{margin-top:auto}.tc.big .chips:has(+.est),.tc.big .pl:has(+.est){margin-bottom:0}
+@media(min-width:1101px){#tlist>.tc:nth-child(3n+3):last-child{grid-column:1/-1;display:grid;grid-template-columns:1.25fr 1fr}#tlist>.tc:nth-child(3n+3):last-child .tc-p{aspect-ratio:auto;min-height:380px}#tlist>.tc:nth-child(3n+3):last-child .tc-b{padding:clamp(26px,3vw,40px);justify-content:center}#tlist>.tc:nth-child(3n+3):last-child .tc-b h3{font-size:clamp(28px,2.7vw,40px)}#tlist>.tc:nth-child(3n+3):last-child .est.est{margin-top:22px}}
+@media(min-width:861px) and (max-width:1100px){#tlist>.tc:nth-child(2n+2):last-child{grid-column:1/-1;display:grid;grid-template-columns:1.25fr 1fr}#tlist>.tc:nth-child(2n+2):last-child .tc-p{aspect-ratio:auto;min-height:380px}#tlist>.tc:nth-child(2n+2):last-child .tc-b{padding:clamp(26px,3vw,40px);justify-content:center}#tlist>.tc:nth-child(2n+2):last-child .tc-b h3{font-size:clamp(28px,2.7vw,40px)}#tlist>.tc:nth-child(2n+2):last-child .est.est{margin-top:22px}}
+@media(min-width:1001px){.tgrid.all:not(.nxg)>.tc:nth-child(3n+1):last-child,.tgrid.nxg>.tc:nth-child(4n+1):last-child{grid-column:1/-1;display:grid;grid-template-columns:1.25fr 1fr}.tgrid.all:not(.nxg)>.tc:nth-child(3n+1):last-child .tc-p,.tgrid.nxg>.tc:nth-child(4n+1):last-child .tc-p{aspect-ratio:auto;min-height:380px}.tgrid.all:not(.nxg)>.tc:nth-child(3n+1):last-child .tc-b,.tgrid.nxg>.tc:nth-child(4n+1):last-child .tc-b{padding:clamp(26px,3vw,40px);justify-content:center}.tgrid.all:not(.nxg)>.tc:nth-child(3n+1):last-child .tc-b h3,.tgrid.nxg>.tc:nth-child(4n+1):last-child .tc-b h3{font-size:clamp(28px,2.7vw,40px)}.tgrid.all:not(.nxg)>.tc:nth-child(3n+1):last-child .est.est,.tgrid.nxg>.tc:nth-child(4n+1):last-child .est.est{margin-top:22px}}
+@media(min-width:861px) and (max-width:1000px){.tgrid.all>.tc:nth-child(2n+1):last-child{grid-column:1/-1;display:grid;grid-template-columns:1.25fr 1fr}.tgrid.all>.tc:nth-child(2n+1):last-child .tc-p{aspect-ratio:auto;min-height:380px}.tgrid.all>.tc:nth-child(2n+1):last-child .tc-b{padding:clamp(26px,3vw,40px);justify-content:center}.tgrid.all>.tc:nth-child(2n+1):last-child .tc-b h3{font-size:clamp(28px,2.7vw,40px)}.tgrid.all>.tc:nth-child(2n+1):last-child .est.est{margin-top:22px}}
+@media(min-width:621px) and (max-width:860px){#tlist>.tc:nth-child(2n+2):last-child,.tgrid.all>.tc:nth-child(2n+1):last-child{grid-column:1/-1}#tlist>.tc:nth-child(2n+2):last-child .tc-p,.tgrid.all>.tc:nth-child(2n+1):last-child .tc-p{aspect-ratio:2/1}}
+@media(min-width:1101px){#tlist>.tc:nth-child(3n+4):last-child,#tlist>.tc:nth-child(3n+3):nth-last-child(2){grid-column:span 6}#tlist>.tc:nth-child(3n+4):last-child .tc-p,#tlist>.tc:nth-child(3n+3):nth-last-child(2) .tc-p{aspect-ratio:16/9}}
+@media(min-width:1001px){.tgrid.all:not(.nxg)>.tc:nth-child(3n+2):last-child,.tgrid.all:not(.nxg)>.tc:nth-child(3n+1):nth-last-child(2),.tgrid.nxg>.tc:nth-child(4n+2):last-child,.tgrid.nxg>.tc:nth-child(4n+1):nth-last-child(2){grid-column:span 6}
+.tgrid.all:not(.nxg)>.tc:nth-child(3n+2):last-child .tc-p,.tgrid.all:not(.nxg)>.tc:nth-child(3n+1):nth-last-child(2) .tc-p,.tgrid.nxg>.tc:nth-child(4n+2):last-child .tc-p,.tgrid.nxg>.tc:nth-child(4n+1):nth-last-child(2) .tc-p{aspect-ratio:16/9}
+.tgrid.nxg>.tc:nth-child(4n+3):nth-last-child(1),.tgrid.nxg>.tc:nth-child(4n+2):nth-last-child(2),.tgrid.nxg>.tc:nth-child(4n+1):nth-last-child(3){grid-column:span 4}}
+/* place and idea cards: the last row stretches too */
+.cards{display:flex;flex-wrap:wrap}.cards>.cd{flex:1 1 min(280px,100%);min-width:0}.cards .cd-p{max-height:380px;width:100%}
+/* Places: heading, name and words always start at the same height (level with the photo's upper part), the photo button always at the photo's foot */
+@media(min-width:861px){.pf-sg{align-self:start}.pf-info{align-self:stretch;display:flex;flex-direction:column;padding:clamp(20px,6svh,64px) 0 50px}.pf-info .pf-txt{flex:1;display:flex;flex-direction:column;align-items:flex-start}.pf-txt>*{max-width:100%}.pf-txt>.pf-ph{margin-top:auto;padding-bottom:0}.pf-txt>:nth-last-child(2):has(+.pf-ph){margin-bottom:24px}}
+@media(min-width:861px) and (max-width:1180px){.pf-txt .kick{font-size:11.5px;letter-spacing:.05em}}
+@media(min-width:861px) and (max-height:800px){.pf{align-items:flex-start}.pf>.pf-in{padding-top:92px;padding-bottom:20px}.pf-sg{height:clamp(480px,calc(100svh - 112px),880px)}.pf-info{padding-top:4px;padding-bottom:20px}.pf .pf-gh{padding-bottom:10px;margin-bottom:14px}.pf .pf-gh h3{font-size:26px}.pf .pf-h{font-size:clamp(34px,3.6vw,48px)}.pf-n{font-size:15.5px;line-height:1.5}.pf-tr,.pf .meta{margin-top:10px}}

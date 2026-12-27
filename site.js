@@ -11,7 +11,7 @@
   // the static copy for GitHub Pages (data-static) gives every trip its own folder "trip/<slug>/" (with <base> to the site root), because a static host cannot read "?t="
   const ST = document.documentElement.hasAttribute('data-static');
   const pathSlug = (p = location.pathname) => { const g = /\/trip\/([^/]+)\/(?:index\.html)?$/.exec(p); try { return g ? decodeURIComponent(g[1]) : null; } catch { return null; } };
-  const NF = document.documentElement.hasAttribute('data-nf'), PAGE = NF ? 'trip' : /\/trips(\.html)?\/?$/.test(location.pathname) ? 'trips' : /\/trip(\.html)?\/?$/.test(location.pathname) || pathSlug() ? 'trip' : 'home', H0 = PAGE === 'home' ? '' : './';
+  const NF = document.documentElement.hasAttribute('data-nf'), ROOT = new URL('./', document.baseURI).href; let PAGE = NF ? 'trip' : /\/trips(\.html)?\/?$/.test(location.pathname) ? 'trips' : /\/trip(\.html)?\/?$/.test(location.pathname) || pathSlug() ? 'trip' : 'home', H0 = PAGE === 'home' ? '' : './';
   const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
   // motion: CSS draws it; JS only decides. Reduced motion = no movement, no parallax, no view transitions
   const RM = matchMedia('(prefers-reduced-motion: reduce)'), still = () => RM.matches, motionMs = ms => still() ? 0 : ms;
@@ -52,7 +52,7 @@
     nfTtl: ['Trip tidak ditemukan', 'Trip not found'], pnfTtl: ['Halaman tidak ditemukan', 'Page not found'], pnfT: ['Halaman ini *nggak ada.*', "This page *isn't here.*"],
     pnfP: ['Mungkin alamatnya salah ketik. Semua trip yang ada bisa dilihat di sini.', 'The address may have a typo. Every trip that is up is listed here.'], goOut: ['Berangkat', 'Set off'], openT: ['Open trip', 'Open trip'], cfL: ['Sorotan footage', 'Footage highlights'], cfP: ['Foto sebelumnya', 'Previous photo'], cfN: ['Foto berikutnya', 'Next photo'], skip: ['Lewati ke konten', 'Skip to content'], goBack: ['Pulang', 'Heading back'],
     itin: ['Rute per jam', 'The route, hour by hour'], aRes: ['Hasil', 'Results'], nfT: ['Trip ini *nggak ketemu.*', "This trip *isn't here.*"], nfP: ['Mungkin link-nya salah ketik, atau trip-nya udah diturunin. Semua trip yang ada bisa dilihat di sini.', 'The link may have a typo, or the trip was taken down. Every trip that is up is listed here.'],
-    allP: ['Lihat semua tempat', 'Show all places'], pfL: ['Sorotan tempat', 'Place highlights'], pfP: ['Tempat sebelumnya', 'Previous place'], pfN: ['Tempat berikutnya', 'Next place'],
+    allP: ['Lihat semua tempat', 'Show all places'], pfL: ['Sorotan tempat', 'Place highlights'], gNat: ['Alam & desa', 'Nature & villages'], gStop: ['Tempat singgah', 'Stays & food'], nPl: ['tempat', 'place|places'], pfP: ['Tempat sebelumnya', 'Previous place'], pfN: ['Tempat berikutnya', 'Next place'],
     pvFlow: ['Sorot', 'Spotlight'], pvGrid: ['Lihat semua', 'Show all'], pCat: ['Jenis tempat', 'Kind of place'], pView: ['Tampilan', 'View'], pTrips: ['Trip yang lewat sini', 'Trips that stop here'], pPh: ['Lihat foto', 'See photos'], pGo: ['Lihat tempat ini', 'See this place'], moreT: ['Trip lainnya', 'More trips'], lbN: ['Penampil foto', 'Photo viewer'], ph: ['foto', 'photo'], days: ['Hari dalam trip ini', 'Days of this trip'], retry: ['Muat ulang', 'Reload'],
   };
   const en = () => lang === 'en' ? 1 : 0, t = k => W[k][en()], cnt = (n, k) => { const a = t(k).split('|'); return `${n} ${n === 1 ? a[0] : a[1] || a[0]}`; };
@@ -89,7 +89,7 @@
     return a.filter(([f, w]) => f && w > 0 && !seen.has(w) && seen.add(w)).sort((p, q) => p[1] - q[1]); };
   // a fan card is 3:4 and the photo covers it: a wide photo needs as many more pixels as it is wider than the card
   const fanSz = m => { const g = IMG[m], k = g ? Math.max(1, 4 / 3 * g.w / g.h) : 1; return [[620, 118], [860, 150], [0, 210]].map(([q, w]) => (q ? `(max-width:${q}px) ` : '') + Math.round(w * k) + 'px').join(', '); };
-  const pic = (m, sz, alt = '', lazy = true, how = '') => { const g = IMG[m]; if (!g) return ''; const sizes = !sz ? '160px' : SZ[sz] || (sz.includes('(') ? sz : `(max-width:860px) 100vw, ${sz}`);
+  const pic = (m, sz, alt = '', lazy = true, how = '') => { const g = IMG[m]; if (!g) return ''; const sizes = !sz ? '160px' : (SZ[sz] && (sz === 'card' && lazy ? 'auto, ' : '') + SZ[sz]) || (sz.includes('(') ? sz : `(max-width:860px) 100vw, ${sz}`);
     return `<img${cropSt(m, how)} src="isi/media/${sz && sz !== 'thumb' ? g.f : g.s}" srcset="${widths(g).map(([f, w]) => `isi/media/${f} ${w}w`).join(', ')}" sizes="${sizes}" ${lazy === 'hi' ? 'fetchpriority="high"' : lazy ? 'loading="lazy" decoding="async"' : ''} width="${g.w}" height="${g.h}" alt="${esc(alt)}">`; };
   // words for a photo that says what is on it: the place it was taken at (a stop, a place, the footage wall), else the trip and its number
   const CAP = (() => { const o = {}, put = (m, n) => { if (m && n && !o[m]) o[m] = String(n); }; arr(D.trips).forEach(x => arr(x.plan).forEach(d => arr(d.stops).forEach(s => put(s.img, s.name)))); arr(D.places).forEach(p => put(p.img, p.name)); arr(D.reel).forEach(r => put(r.m, r.name)); return o; })();
@@ -226,7 +226,7 @@
     const x0 = byId[st.trip], x = view(x0), on = adjOn(x0); st.day = Math.min(st.day, x.plan.length - 1); ISPLAN = kd(x) === 'plan'; ISPACK = kd(x) === 'pack';
     const all = x.plan.flatMap(y => y.stops), pins = all.filter(s => s.lat != null), shots = x.photos.filter(m => IMG[m]);
     const ti = trips.indexOf(x0), nT = trips.length, pv = trips[(ti - 1 + nT) % nT], nx = trips[(ti + 1) % nT], multi = x.plan.length > 1;
-    return `<div class="wrap"><div class="rg"><div class="rl">${ISPLAN ? `<div class="kick plk">${ic('route')} ${t('plK')}</div>` : ISPACK ? `<div class="kick plk pk">${ic('route')} ${t('pkK')}</div>` : st.k2}<h1 id="trip-h" tabindex="-1">${rich(tx(x.title))}</h1>${ISPLAN ? `<p class="pln">${t('plLead')}</p>` : tx(x.sub) ? `<p>${esc(tx(x.sub))}</p>` : ''}${ISPACK ? `<p class="pln pk">${t('pkNote')}</p>` : ''}
+    return `<div class="wrap">${IMG[x.cover] ? `<div class="tcv">${pic(x.cover, '(max-width:1280px) 100vw, 1200px', '', false)}</div>` : ''}<div class="rg"><div class="rl">${ISPLAN ? `<div class="kick plk">${ic('route')} ${t('plK')}</div>` : ISPACK ? `<div class="kick plk pk">${ic('route')} ${t('pkK')}</div>` : st.k2}<h1 id="trip-h" tabindex="-1">${rich(tx(x.title))}</h1>${ISPLAN ? `<p class="pln">${t('plLead')}</p>` : tx(x.sub) ? `<p>${esc(tx(x.sub))}</p>` : ''}${ISPACK ? `<p class="pln pk">${t('pkNote')}</p>` : ''}
       ${nT > 1 ? `<nav class="tnav" aria-label="${t('pickT')}"><a class="tnb" data-step="-1" href="${tHref(pv.slug)}" aria-label="${esc(`${t('prevT')}: ${tx(pv.title)}`)}" title="${t('prevT')}">${ic('left')}</a><span>${ti + 1} ${t('ofN')} ${nT}</span><a class="tnb" data-step="1" href="${tHref(nx.slug)}" aria-label="${esc(`${t('nextT')}: ${tx(nx.title)}`)}" title="${t('nextT')}">${ic('right')}</a><a class="tlink" href="trips">${t('allT')} ${ic('right')}</a></nav>` : ''}
       <ul class="facts"><li>${ic('clock')} ${lenT(x)} · ${cnt(x.nstop, 'stop')}</li>${x.when ? `<li>${ic('cal')} ${when(x.when)}</li>` : ''}${x.km ? `<li>${ic('route')} ± ${Math.round(x.km)} km</li>` : ''}</ul>${adjBar(x0, x)}
       ${pins.length ? `<div class="map" id="map">${!on && x.plan.some(y => y.road) ? `<label class="mopt"><input type="checkbox" id="mroad" ${st.road ? 'checked' : ''}> ${t('mapRd')}</label>` : ''}</div><p class="fine" id="mapn" style="margin-top:8px">${t('mapN')}</p>` : ''}</div>
@@ -274,7 +274,7 @@
   const setTitle = () => { const b = D.brand || 'EXPLORE-IN', y = byId[st.trip];
     document.title = `${PAGE === 'trips' ? t('ttlA') : PAGE === 'trip' ? (st.miss ? t(NF ? 'pnfTtl' : 'nfTtl') : y ? tx(y.title).replace(/\*/g, '') : t('ttl')) : t('ttl')} · ${b}`; // "<Page> · EXPLORE-IN", same as the server
     // a trip swapped in place: its canonical and link address follow (the site root comes from the canonical the server wrote)
-    const cl = $('link[rel=canonical]'); if (PAGE === 'trip' && y && !st.miss && cl) { const u = cl.href.replace(/trip(?:\.html)?(?:\?t=[^#]*|\/[^/]+\/)$/, '') + tHref(y.slug); cl.href = u; $('meta[property="og:url"]')?.setAttribute('content', u); } };
+    const cl = $('link[rel=canonical]'); if (PAGE === 'trip' && y && !st.miss && cl) { const u = cl.href.replace(/(?:trips(?:\.html)?|trip(?:\.html)?(?:\?t=[^#]*|\/[^/]+\/)?)$/, '') + tHref(y.slug); cl.href = u; $('meta[property="og:url"]')?.setAttribute('content', u); } };
   const go = id => document.getElementById(id)?.scrollIntoView();
   // view transition (crossfade + slide in the direction you went) when the browser has them and motion is welcome
   let drawn = false, quiet = false;
@@ -282,7 +282,7 @@
     const h = document.documentElement; h.dataset.vt = kind; const v = document.startViewTransition(() => { try { fn(); } catch (e) { fail(e); } });
     v.finished.catch(() => { }).finally(() => { if (h.dataset.vt === kind) delete h.dataset.vt; }); };
   // a trip has its own page: from anywhere else, go there; on that page, swap the trip in place and add a history entry (Back returns to it)
-  const openTrip = (s, push = true, dir = 0, focusSel = '#trip-h') => { const y = findT(s); if (!y) return; if (PAGE !== 'trip') { location.href = tHref(y.slug); return; }
+  const openTrip = (s, push = true, dir = 0, focusSel = '#trip-h') => { const y = findT(s); if (!y) return; if (PAGE !== 'trip') { toPage(tHref(y.slug)); return; }
     if (y.slug === st.trip) { refocus(focusSel); return; }
     if (push) history.pushState({ t: y.slug }, '', tHref(y.slug));
     vt(() => { st.trip = y.slug; st.day = 0; st.edit = false; drawTrip(true); scrollTo({ top: 0, behavior: 'instant' }); refocus(focusSel, '#trip-h'); }, dir < 0 ? 'prev' : dir > 0 ? 'next' : 'fade'); };
@@ -290,6 +290,32 @@
   document.addEventListener('click', e => { if (PAGE !== 'trip' || st.miss || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest?.('a[href^="trip?t="], a[href^="trip/"]'); if (!a) return; const s = slugIn(a.getAttribute('href'));
     if (!s || !findT(s)) return; e.preventDefault(); const dir = +a.dataset.step || +a.dataset.dir || 0; openTrip(s, true, dir, a.dataset.step ? `[data-step="${dir}"]` : '#trip-h'); });
+  // going between home, "trips" and a trip without loading the page again, so one photo can stay and grow into its new place (view transition).
+  // The address, Back, new tab and copy link work as before; without view transitions or with reduced motion the page simply changes
+  const pageOf = h => { try { const u = new URL(h, document.baseURI); if (!u.href.startsWith(ROOT)) return null; const p = u.pathname.slice(new URL(ROOT).pathname.length), g = slugIn(u.href);
+    return /^(index\.html)?$/.test(p) ? { k: 'home', hash: u.hash } : /^trips(\.html)?\/?$/.test(p) ? { k: 'trips' } : /^trip(\.html)?\/?$/.test(p) || pathSlug(u.pathname) ? { k: 'trip', s: g ? findT(g)?.slug : trips[0]?.slug } : null; } catch { return null; } };
+  const seen_ = e => { if (!e) return null; const r = e.getBoundingClientRect(); return r.width && r.bottom > 80 && r.top < innerHeight - 20 ? e : null; };
+  const ready = im => im ? Promise.race([im.decode().catch(() => { }), new Promise(r => setTimeout(r, 250))]) : null;
+  // from = the element that leaves, to() = draws the new state and returns the element it becomes
+  const morph = (from, to, kind) => { if (!document.startViewTransition || still()) { to(); return; }
+    const h = document.documentElement; h.dataset.vt = kind; if (from) from.style.viewTransitionName = 'ph-go'; let el = null; const fi = from && (from.matches('img') ? from : $('img', from)), small = fi && fi.naturalWidth ? fi.currentSrc : '';
+    const v = document.startViewTransition(async () => { try { if (from) from.style.viewTransitionName = ''; el = to(); dispatchEvent(new Event('ei-crop')); if (from && el) { const im = el.matches('img') ? el : $('img', el); if (im && small && !im.complete) { im.dataset.ld = '1'; const c = getComputedStyle(im); im.style.background = `url("${small}") ${c.objectPosition} / ${c.objectFit === 'contain' ? 'contain' : 'cover'} no-repeat`; im.addEventListener('load', () => { im.style.background = ''; }, { once: true }); } await ready(im); el.style.viewTransitionName = 'ph-go'; } } catch (e) { fail(e); } });
+    v.finished.catch(() => { }).finally(() => { if (el) el.style.viewTransitionName = ''; if (h.dataset.vt === kind) delete h.dataset.vt; }); };
+  const showPage = (g, from, y = 0, back = '') => morph(from, () => { $$('dialog[open]').forEach(d => { d.dataset.keep = 1; d.close(); }); map?.remove(); map = null;
+    PAGE = g.k; H0 = PAGE === 'home' ? '' : './'; if (g.k === 'trip') { st.trip = g.s; st.day = 0; } st.edit = false; drawPage();
+    scrollTo({ top: y, behavior: 'instant' }); if (g.hash && !y) document.getElementById(g.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    if (g.k === 'trip') { refocus('#trip-h'); return seen_($('.tcv')); }
+    const c = back && $$('.tc').find(c => slugIn($('.tc-pa', c)?.getAttribute('href')) === back && seen_($('.tc-p', c))); (c ? $('.btn', c) : $('#main'))?.focus({ preventScroll: true }); return c ? $('.tc-p', c) : null; }, 'page');
+  function toPage(href, a) { const g = pageOf(href); if (st.miss || !g || g.k === 'trip' && !g.s) { location.href = href; return; }
+    if (ST && !$('base')) document.head.prepend(Object.assign(document.createElement('base'), { href: ROOT }));   // the static copy keeps each trip in a folder: addresses stay relative to the site root
+    const url = new URL(href, document.baseURI).href, c = a?.closest('.tc'), old = PAGE === 'trip' ? st.trip : '';
+    history.replaceState({ ...history.state, y: scrollY }, ''); history.scrollRestoration = 'manual'; history.pushState({}, '', url); history.scrollRestoration = 'auto';   // coming back, showPage sets the place itself
+    showPage(g, seen_(PAGE === 'trip' ? $('.tcv') : c ? $('.tc-p', c) : a && ($('img', a) || $('img', a.closest('.sl') || a))), 0, old); }
+  document.addEventListener('click', e => { if (st.miss || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest?.('a[href]'); if (!a || a.target || a.hasAttribute('download') || a.getAttribute('href').startsWith('#')) return; const g = pageOf(a.getAttribute('href'));
+    if (!g || g.k === PAGE || g.k === 'trip' && !g.s) return; e.preventDefault(); toPage(a.getAttribute('href'), a); });
+  addEventListener('popstate', e => { const g = pageOf(location.href); if (!g || st.miss || g.k === PAGE) return; if (g.k === 'trip' && !g.s) { location.reload(); return; }
+    e.stopImmediatePropagation(); showPage(g, PAGE === 'trip' ? seen_($('.tcv')) : null, e.state?.y || 0, PAGE === 'trip' ? st.trip : ''); });
   addEventListener('popstate', () => { if (PAGE !== 'trip' || st.miss) return; const s = new URLSearchParams(location.search).get('t') || pathSlug(), y = s ? findT(s) : trips[0];
     if (!y) { location.reload(); return; } if (y.slug !== st.trip) openTrip(y.slug, false); });
 
@@ -305,7 +331,7 @@
   const rowT = (x, extra = '') => `<div class="sl">${pic(x.cover, 'thumb', '', true, 'pos')}<a class="o" href="${tHref(x.slug)}">${esc(tx(x.title))}</a>${extra}</div>`;
   const onRows = d => $$('a.o', d).forEach(a => a.onclick = e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; d.dataset.keep = 1; d.close(); });
   // full-screen photos: of the open trip (m = photo id) or of the footage wall (list = [{m, cap}]). The frame stays, only the photo swaps (from the side you went)
-  function light(m, list) {
+  function light(m, list, from) { const im = seen_(from && $('img', from)); if (im) { morph(im, () => { light(m, list); return $('dialog.lb[open] .lb-st img'); }, 'ph'); return; }
     let a = list; const x = byId[st.trip];
     if (!a) { const seen = new Set(); a = []; x.plan.forEach(d => d.stops.forEach(s => { if (IMG[s.img] && !seen.has(s.img)) { seen.add(s.img); a.push({ m: s.img, cap: s.name || '' }); } }));
       x.photos.forEach((y, n) => { if (IMG[y] && !seen.has(y)) { seen.add(y); a.push({ m: y, cap: CAP[y] || '', alt: phAlt(x, y, n) }); } }); }
@@ -340,8 +366,8 @@
   // day tabs (WAI-ARIA tabs): arrows, Home and End move between days; the panel slides in the direction you went
   const setDay = d => { if (d === st.day) { refocus(`#dt${d}`); return; } const dir = d > st.day ? 'day-next' : 'day-prev'; vt(() => { st.day = d; drawTrip(true); refocus(`#dt${d}`); }, dir); };
   function wire() {
-    $$('[data-open]').forEach(b => b.onclick = () => openTrip(b.dataset.open)); $$('[data-save]').forEach(b => b.onclick = () => { toggle(b.dataset.save); pop(b); }); $$('[data-lb]').forEach(b => b.onclick = () => light(b.dataset.lb));
-    $$('[data-reel]').forEach(b => b.onclick = () => light(+b.dataset.reel, reelL()));
+    $$('[data-open]').forEach(b => b.onclick = () => openTrip(b.dataset.open)); $$('[data-save]').forEach(b => b.onclick = () => { toggle(b.dataset.save); pop(b); }); $$('[data-lb]').forEach(b => b.onclick = () => light(b.dataset.lb, null, b));
+    $$('[data-reel]').forEach(b => b.onclick = () => light(+b.dataset.reel, reelL(), b));
     const tabs = $$('[role=tab][data-day]');
     tabs.forEach(b => { b.onclick = () => setDay(+b.dataset.day); b.onkeydown = e => { const n = tabs.length, i = +b.dataset.day, k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key]; if (k == null) return; e.preventDefault(); setDay((k + n) % n); }; });
     $$('[data-per]').forEach(b => b.onclick = () => { st.per = b.dataset.per; drawBudget(); wire(); $(`[data-per="${st.per}"]`).focus({ preventScroll: true }); });
@@ -368,8 +394,9 @@
   const pList = () => arr(D.places).filter(p => !st.pcat || catK(p) === st.pcat);
   const tripsAt = p => trips.filter(x => x.places.includes(p.name));
   const shotsOf = p => { const seen = new Set(), a = []; [p.img, ...reel.filter(r => r.name === p.name).map(r => r.m)].forEach(m => { if (m && IMG[m] && !seen.has(m)) { seen.add(m); a.push({ m, cap: p.name }); } }); return a; };
-  const pInfo = (p, h = 'h3', pos = '') => { const T = tripsAt(p), n = shotsOf(p).length;
-    return `<div class="kick">${esc(tx(p.cat))}${p.area ? ' · ' + esc(p.area) : ''}${pos}</div><${h} class="pf-h">${esc(p.name)}</${h}>${tx(p.note) ? `<p class="pf-n">${esc(tx(p.note))}</p>` : ''}
+  const pInfo = (p, h = 'h3', pos = '', kind = '') => {   // kind = the section's own heading: not said twice
+    const T = tripsAt(p), n = shotsOf(p).length;
+    return `<div class="kick">${[tx(p.cat) === kind ? '' : esc(tx(p.cat)), esc(p.area || ''), pos].filter(Boolean).join(' · ')}</div><${h} class="pf-h">${esc(p.name)}</${h}>${tx(p.note) ? `<p class="pf-n">${esc(tx(p.note))}</p>` : ''}
       ${p.tix || arr(p.tips).length ? `<div class="meta">${p.tix ? `<span>${ic('tick')} ${t('tix')} ${tixT(p.tix)}</span>` : ''}${tipT(p.tips)}</div>` : ''}
       ${T.length ? `<div class="pf-tr"><b>${t('pTrips')}</b>${T.slice(0, 4).map(x => `<a href="${tHref(x.slug)}">${esc(tx(x.title))} ${ic('right')}</a>`).join('')}</div>` : ''}
       ${n ? `<button class="tlink pf-ph" data-pph>${ic('cam')} ${t('pPh')} · ${n}</button>` : ''}`; };
@@ -382,21 +409,31 @@
     if (!im || !document.startViewTransition || still()) { open(); return; }
     im.style.viewTransitionName = 'pd-ph'; const v = document.startViewTransition(() => { im.style.viewTransitionName = ''; const di = $('.pd-p img', open()); if (di) di.style.viewTransitionName = 'pd-ph'; });
     v.finished.catch(() => { }).finally(() => $$('.pd-p img').forEach(x => { x.style.viewTransitionName = ''; })); };
-  const pfH = L => `<div class="cf pf" id="pf" role="group" aria-roledescription="carousel" aria-label="${t('pfL')}"><div class="cf-bg" aria-hidden="true"><i></i><i></i></div>
+  /* groups of kinds for the Sorot view: beaches on their own, then nature, then stays and food; a kind with 5+ places gets its own coverflow. The order inside a group = your order */
+  const STOPK = ['Penginapan', 'Makan & ngopi', 'Oleh-oleh', 'Hotel & Resort', 'Resto & Cafe'];
+  const pGroups = () => { const P = arr(D.places), by = new Map(); P.forEach(p => { const k = catK(p); by.set(k, (by.get(k) || 0) + 1); });
+    const own = [...by].filter(([k, n]) => k === 'Pantai' || n >= 5).map(([k]) => k), mk = (id, ks, name) => { if (!ks.length) return null; const L = P.filter(p => ks.includes(catK(p))); return { id, L, stop: ks.every(k => STOPK.includes(k)), name: ks.length === 1 ? tx(L[0].cat) : name }; };
+    const rest = [...by.keys()].filter(k => !own.includes(k));
+    return [...own.map(k => mk(k, [k])), mk('nat', rest.filter(k => !STOPK.includes(k)), t('gNat')), mk('stop', rest.filter(k => STOPK.includes(k)), t('gStop'))].filter(Boolean)
+      .sort((x, y) => x.stop - y.stop || (y.id === 'Pantai') - (x.id === 'Pantai') || y.L.length - x.L.length); };
+  const pfGrouped = () => !st.pcat && pGroups().length > 1;
+  // g = the group (several coverflows on the page) or nothing (one coverflow); every id is per group
+  const pfH = (L, g, i = 0) => { const id = g ? 'pf-' + i : 'pf';
+    return `<div class="cf pf ${g && i % 2 ? 'pf-r' : ''}" id="${id}" data-g="${g ? esc(g.id) : ''}" role="group" aria-roledescription="carousel" ${g ? `aria-labelledby="${id}-h"` : `aria-label="${t('pfL')}"`}><div class="cf-bg" aria-hidden="true"><i></i><i></i></div>
     <div class="pf-in"><div class="pf-sg"><div class="cf-st">${L.map((p, k) => `<button class="cf-c" data-cfi="${k}" tabindex="-1"><span class="sr">${t('pPh')}: ${esc(p.name)}</span>${pic(p.img, 'cf', '')}</button>`).join('')}</div>
       ${L.length > 1 ? `<button class="cf-a cf-pv" aria-label="${t('pfP')}">${ic('left')}</button><button class="cf-a cf-nx" aria-label="${t('pfN')}">${ic('right')}</button>
       <div class="cf-bar">${L.map((p, k) => `<button class="cf-d" data-cfd="${k}" aria-label="${k + 1} / ${L.length}: ${esc(p.name)}"><i></i></button>`).join('')}</div>` : ''}</div>
-      <div class="pf-info"><div class="pf-txt"></div></div></div><p class="sr" aria-live="polite" id="pfs"></p></div>`;
-  const pfInit = () => { const el = $('#pf'); if (!el) return; const L = pList(), cs = $$('.cf-c', el), ds = $$('.cf-d', el), n = cs.length, bg = $$('.cf-bg i', el), box_ = $('.pf-txt', el), sr = $('#pfs', el);
-    let a = Math.min(st.pk || 0, n - 1), b = 0, x0 = null, drag = false, tm = 0; if (!n) return;
-    const go = (k, user) => { a = (k + n) % n; st.pk = a; const p = L[a];
+      <div class="pf-info">${g ? `<div class="pf-gh"><h3 id="${id}-h">${esc(g.name)}</h3><span>${cnt(L.length, 'nPl')}</span></div>` : ''}<div class="pf-txt"></div></div></div><p class="sr" aria-live="polite"></p></div>`; };
+  const pfInit = (el, L, key = '', hd = 'h3') => { if (!el) return; const cs = $$('.cf-c', el), ds = $$('.cf-d', el), n = cs.length, bg = $$('.cf-bg i', el), box_ = $('.pf-txt', el), sr = $('p.sr[aria-live]', el), PK = st.pkx || (st.pkx = {});
+    let a = Math.min(PK[key] || 0, n - 1), b = 0, x0 = null, drag = false, tm = 0; if (!n) return;
+    const go = (k, user) => { a = (k + n) % n; PK[key] = a; const p = L[a];
       cs.forEach((c, i) => { let o = i - a; if (o > n / 2) o -= n; if (o < -n / 2) o += n; c.style.setProperty('--o', o); c.style.setProperty('--ao', Math.abs(o)); c.classList.toggle('on', !o); c.tabIndex = o ? -1 : 0; c.setAttribute('aria-hidden', o ? 'true' : 'false'); });
       ds.forEach((d, i) => { d.classList.toggle('on', i === a); d.classList.toggle('past', i < a); if (i === a) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
       const g = IMG[p.img]; b ^= 1; bg[b].style.backgroundImage = g ? `url("isi/media/${g.s}")` : 'none'; bg[b].classList.add('on'); bg[b ^ 1].classList.remove('on');
-      const put = () => { box_.innerHTML = pInfo(p, 'h3', n > 1 ? ` · ${pad2(a + 1)} / ${pad2(n)}` : ''); const ph = $('[data-pph]', box_); if (ph) ph.onclick = () => light(0, shotsOf(p)); box_.classList.remove('sw'); };
+      const put = () => { box_.innerHTML = pInfo(p, hd, n > 1 ? `${pad2(a + 1)} / ${pad2(n)}` : '', $('.pf-gh h3', el)?.textContent || ''); const ph = $('[data-pph]', box_); if (ph) ph.onclick = () => light(0, shotsOf(p)); box_.classList.remove('sw'); };
       clearTimeout(tm); if (!user || still()) put(); else { box_.classList.add('sw'); tm = setTimeout(put, 220); }
       if (user) sr.textContent = `${p.name}, ${a + 1} / ${n}`; };
-    cs.forEach((c, i) => c.onclick = () => { if (drag) { drag = false; return; } i === a ? light(0, shotsOf(L[a])) : go(i, 1); });
+    cs.forEach((c, i) => c.onclick = () => { if (drag) { drag = false; return; } i === a ? light(0, shotsOf(L[a]), c) : go(i, 1); });
     ds.forEach((d, i) => d.onclick = () => go(i, 1));
     if (n > 1) { $('.cf-pv', el).onclick = () => go(a - 1, 1); $('.cf-nx', el).onclick = () => go(a + 1, 1); }
     el.onkeydown = e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.target.closest('.pf-info')) return; e.preventDefault(); go(a + (e.key === 'ArrowRight' ? 1 : -1), 1); if (e.target.matches('.cf-c')) cs[a].focus({ preventScroll: true }); else if (e.target.matches('.cf-d')) ds[a].focus({ preventScroll: true }); };
@@ -433,11 +470,45 @@
   const lineIn = el => { const tl = $('.tl', el); if (!tl || !lineIO || still() || quiet) return; lineIO.disconnect(); tl.classList.add('draw'); $$(':scope > li', tl).forEach(li => lineIO.observe(li)); };
   // hero photo parallax (max 40px): CSS scroll timeline where the browser has it; otherwise one rAF per scroll that reads only scrollY
   // the same frame lets the hero words drift up and fade (--hp 0..1). One number per frame, nothing measured
-  if (PAGE === 'home') { let q = 0; const para = !(window.CSS?.supports?.('animation-timeline: scroll()'));
+  { let q = 0; const para = !(window.CSS?.supports?.('animation-timeline: scroll()'));
     const sc = () => { q = 0; if (still()) return; const y = Math.min(scrollY, 1400), h = $('.hero');
       if (para) $('.hero-bg')?.style.setProperty('--py', Math.min(40, y * .045).toFixed(1) + 'px');
-      if (h) h.style.setProperty('--hp', Math.min(1, y / 620).toFixed(3)); };
+      if (h) h.style.setProperty('--hp', Math.min(1, y / 620).toFixed(3));
+      if (para) $('.hero-wd')?.style.setProperty('--wy', (-y * .2).toFixed(1) + 'px'); };
     addEventListener('scroll', () => { if (!q && scrollY < 1500) q = requestAnimationFrame(sc); }, { passive: true }); }
+
+  // layered opening: the sky line the build found in the opening photo (thousandths of its height, one per column). Used only when it looks like a
+  // horizon (the middle of it between a quarter and four fifths down), with a short first word in the title to set on the sky
+  const heroSky = m => { const k = IMG[m]?.sky; if (!Array.isArray(k) || k.length < 20 || k.some(v => !(v >= 0 && v <= 1000))) return null;
+    const mid = k.slice(k.length * .2 | 0, k.length * .8 | 0).sort((a, b) => a - b)[k.length * .3 | 0]; return mid >= 250 && mid <= 800 ? k : null; };
+  const heroWord = H => { const w = (String(tx(H.title)).replace(/<[^>]*>/g, ' ').match(/[\p{L}\p{N}]+/u) || [''])[0]; return w.length >= 3 && w.length <= 9 ? w : ''; };
+  // places the front copy, the word and the left-hand words. Wide screens: words on the left (hl); phones and upright tablets: words on top (hp); the word must fit between the words
+  // on the left and the horizon (80 px of it above the land at least), else the opening stays as before. Measured on draw, resize and when the fonts arrive
+  const heroLayer = () => { const h = $('.hero[data-m]'); if (!h) return; const bg = $('.hero-bg', h), im = $('img:not(.hfg)', bg), fg = $('.hfg', bg), wl = $('.hero-wl', bg), wd = $('.hero-wd', bg), g = IMG[h.dataset.m], k = heroSky(h.dataset.m);
+    const back = () => { h.classList.remove('hl', 'hp'); [im, fg].forEach(i => { if (i) i.style.height = i.style.marginTop = ''; }); if (im && 'op0' in im.dataset) { [im, fg].forEach(i => { i.style.objectPosition = im.dataset.op0; }); delete im.dataset.op0; } };   // the crop you chose again
+    let ok = !!(im && fg && wl && wd && g && k) ; if (!ok) return back();
+    const tall = innerWidth < 900 || innerWidth <= innerHeight * 1.05; h.classList.toggle('hl', !tall); h.classList.toggle('hp', tall); [im, fg].forEach(i => { i.style.height = i.style.marginTop = ''; });   // hp = phone and upright tablet
+    if (!('op0' in im.dataset)) im.dataset.op0 = im.style.objectPosition;
+    const n = k.length, cs = getComputedStyle(im);
+    const z = parseFloat(cs.scale) || 1, to = parseFloat(cs.transformOrigin.split(' ')[1]) || 0, sy = y => im.offsetTop + to + (y - to) * z, ly = y => to + (y - im.offsetTop - to) / z;
+    const mids = k.slice(n * .2 | 0, n * .8 | 0).sort((a, b) => a - b), mf = mids[mids.length >> 1] / 1000, lf = mids[mids.length * .85 | 0] / 1000;
+    // the photo is moved up or down (your left / right stays) so the horizon sits about halfway between the words and the cards, whatever the screen's shape:
+    // the land and you stay in view above the cards, the word gets the sky between
+    const inn = $('.hero-in', h), tb = inn.offsetTop + inn.offsetHeight + 16, fan = $('.fan', h), ft = fan ? fan.offsetTop : h.offsetHeight - 120;
+    if (ft - tb < (tall ? 100 : 130)) return back(); const want = tb + (ft - tb) * (tall ? .46 : .56);
+    let px = parseFloat(String(im.dataset.op0 || cs.objectPosition).split(' ')[0]);
+    // an upright screen shows the photo's full height, so there is nothing to move: it is drawn larger until the horizon can sit where it is wanted
+    if (tall) { try { const c = JSON.parse(im.dataset.crs || '{}').phone; if (c) px = +c.x; } catch { }
+      const H0 = Math.max((want + 48) / mf, (h.offsetHeight + 8 - want) / (1 - mf), im.clientWidth * g.h / g.w); [im, fg].forEach(i => { i.style.height = H0.toFixed(1) + 'px'; i.style.marginTop = (want - mf * H0).toFixed(1) + 'px'; }); }
+    const W = im.clientWidth, Hh = im.clientHeight, s = Math.max(W / g.w, Hh / g.h), dw = g.w * s, dh = g.h * s;
+    const py = dh > Hh + 1 ? Math.min(1, Math.max(0, (ly(want) - mf * dh) / (Hh - dh))) : .5; [im, fg].forEach(i => { i.style.objectPosition = (isNaN(px) ? 50 : px) + '% ' + (py * 100).toFixed(2) + '%'; });
+    const ox = (W - dw) * (isNaN(px) ? .5 : px / 100), oy = (Hh - dh) * py, hz = sy(oy + mf * dh), low = sy(oy + lf * dh);
+    fg.style.clipPath = 'polygon(' + [[ox, oy + dh], ...k.map((v, i) => [ox + (i + .5) / n * dw, oy + v / 1000 * dh]), [ox + dw, oy + dh]].map(([x, y]) => x.toFixed(1) + 'px ' + y.toFixed(1) + 'px').join(',') + ')';
+    // the word: as wide as fits (a fifth of the screen high at most) and no taller than the sky it stands in
+    let f = tall ? innerWidth * .3 : Math.min(innerWidth * .2, (hz - tb) / .5); wd.style.fontSize = f + 'px'; const rg = document.createRange(); rg.selectNodeContents(wd); const ww = rg.getBoundingClientRect().width; if (ww > innerWidth * .94) { f *= innerWidth * .94 / ww; wd.style.fontSize = f + 'px'; }
+    const top = Math.max(hz - f * .62, tb); if (low - top < (tall ? Math.min(80, f * .4) : 80) || f < (tall ? 60 : 110)) return back();   // the part above the land: 80 px at least, less on a phone
+    wd.style.top = top.toFixed(1) + 'px'; wl.style.clipPath = 'inset(0 0 ' + Math.max(0, bg.clientHeight - low).toFixed(1) + 'px 0)'; };   // the word rises; the line it hides under stays
+  { let q2 = 0; const re = () => { if (!q2) q2 = requestAnimationFrame(() => { q2 = 0; heroLayer(); }); }; addEventListener('resize', re); document.fonts?.ready.then(re); }
 
   /* ===== All trips: filter by length, mood and type, search, sort. The filters live in the address (?len=1&mood=beach), so a filtered list can be shared */
   const AF = (() => { const q = new URLSearchParams(location.search); return { len: q.get('len') || '', mood: q.get('mood') || '', kind: q.get('type') || '', sort: q.get('sort') || 'new', q: q.get('q') || '' }; })();
@@ -482,14 +553,14 @@
   const pBar = () => { const K = pCats(), N = arr(D.places).length; if (K.length < 2 && N < 3) return '';
     return `<div class="pbar">${K.length > 1 ? `<div class="flt" role="group" aria-label="${t('pCat')}">${[['', t('all')], ...K].map(([v, l]) => `<button data-pc="${esc(v)}" aria-pressed="${(st.pcat || '') === v}">${esc(l)}</button>`).join('')}</div>` : '<span></span>'}
       ${N >= 3 ? `<div class="sg" role="group" aria-label="${t('pView')}"><button data-pv="flow" aria-pressed="${pvOn()}">${t('pvFlow')}</button><button data-pv="grid" aria-pressed="${!pvOn()}">${t('pvGrid')} · ${N}</button></div>` : ''}</div>`; };
-  const pBody = () => pvOn() ? pfH(pList()) : `<div class="wrap"><div class="cards" id="plc">${pList().map(placeH).join('')}</div></div>`;
+  const pBody = () => pvOn() ? (pfGrouped() ? `<div class="pf-gs">${pGroups().map((g, i) => pfH(g.L, g, i)).join('')}</div>` : pfH(pList())) : `<div class="wrap"><div class="cards" id="plc">${pList().map(placeH).join('')}</div></div>`;
   const wirePlaces = () => { const sec = $('#places'); if (!sec) return; const L = pList();
     $$('[data-pd]', sec).forEach(b => b.onclick = () => placeDlg(L[+b.dataset.pd], b.closest('.cd')));
-    $$('[data-pc]', sec).forEach(b => b.onclick = () => { if ((st.pcat || '') === b.dataset.pc) return; st.pcat = b.dataset.pc; st.pk = 0; redrawP(); });
+    $$('[data-pc]', sec).forEach(b => b.onclick = () => { if ((st.pcat || '') === b.dataset.pc) return; st.pcat = b.dataset.pc; st.pkx = {}; redrawP(); });
     $$('[data-pv]', sec).forEach(b => b.onclick = () => { const g = b.dataset.pv === 'grid'; if (g === !pvOn()) return; st.pv = g ? 'grid' : 'flow'; redrawP(); });
-    pfInit(); };
+    if (pfGrouped()) { const G = pGroups(); $$('.pf', sec).forEach(el => { const g = G.find(x => x.id === el.dataset.g); if (g) pfInit(el, g.L, g.id, 'h4'); }); } else pfInit($('#pf'), L); };
   const redrawP = () => { const sec = $('#places'); $$('[data-pc]', sec).forEach(x => x.setAttribute('aria-pressed', x.dataset.pc === (st.pcat || ''))); $$('[data-pv]', sec).forEach(x => x.setAttribute('aria-pressed', (x.dataset.pv === 'grid') === !pvOn()));
-    $('#pbox').innerHTML = pBody(); wirePlaces(); stag($$('#plc > .cd')); const f = $('#pf'); if (f && !still()) { f.classList.add('pf-new'); f.addEventListener('animationend', () => f.classList.remove('pf-new'), { once: true }); } };
+    $('#pbox').innerHTML = pBody(); wirePlaces(); stag($$('#plc > .cd')); if (!still()) $$('#pbox .pf').forEach(f => { f.classList.add('pf-new'); f.addEventListener('animationend', () => f.classList.remove('pf-new'), { once: true }); }); };
   // phone menu: Escape or a click outside closes it (Escape puts focus back on the menu button)
   const closeMenu = back => { const nv = $('#nav'), mb = $('#mnu'); if (!nv?.classList.contains('open')) return; nv.classList.remove('open'); mb?.setAttribute('aria-expanded', 'false'); solid(); if (back) mb?.focus(); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#nav')?.classList.contains('open')) { e.preventDefault(); closeMenu(true); } });
@@ -512,11 +583,11 @@
     <header><div class="wrap hd">${logo}
       <nav id="nav" aria-label="Menu"><a href="${home ? '#explore' : 'trips'}" ${PAGE === 'trips' ? 'aria-current="page"' : ''}>${t('nTrips')}</a>${FOOT ? `<a href="${H0}#footage">${t('nFoot')}</a>` : ''}${places.length ? `<a href="${H0}#places">${t('nPlaces')}</a>` : ''}${ideas.length ? `<a href="${H0}#ideas">${t('sIdeas')}</a>` : ''}${A ? `<a href="${H0}#story">${t('nAbout')}</a>` : ''}${faq.length ? `<a href="${H0}#faq">${t('nFaq')}</a>` : ''}</nav>
       ${langSw()}<a class="btn go" href="${H0}#explore">${t('find')}</a><button class="sv" id="sv" aria-label="${t('saved')}">${ic('mark')}<span>${t('saved')}</span><i id="svn" ${saved().length ? '' : 'hidden'}>${saved().length}</i></button><button class="mnu" id="mnu" aria-label="${t('menu')}" aria-expanded="false" aria-controls="nav">${ic('menu')}</button></div></header>
-    ${PAGE === 'trips' ? `<main id="main" tabindex="-1" style="outline:none">${allH()}</main>` : PAGE === 'trip' ? `<main id="main" tabindex="-1" style="outline:none">${st.miss ? nfH() : trips.length ? `<section class="s route tpage" id="trip"></section>${anyCost ? '<section class="s" id="budget"></section>' : ''}<nav class="tend" id="tend" aria-label="${t('moreT')}"></nav>` : `<section class="s tpage"><div class="wrap"><div class="none">${t('noT')}</div></div></section>`}</main>` : `<main id="main" tabindex="-1" style="outline:none"><div class="hero ${fan.length > 2 ? '' : 'nofan'}"><div class="hero-bg">${pic(H.img || reel[0]?.m, '100vw', '', 'hi')}</div><div class="hero-in wrap"><div class="kick">${esc(tx(H.kick))}</div><h1>${words(tx(H.title))}</h1><p class="lead">${esc(tx(H.lead))}</p>${tx(H.sub) ? `<p class="sub">${esc(tx(H.sub))}</p>` : ''}
+    ${PAGE === 'trips' ? `<main id="main" tabindex="-1" style="outline:none">${allH()}</main>` : PAGE === 'trip' ? `<main id="main" tabindex="-1" style="outline:none">${st.miss ? nfH() : trips.length ? `<section class="s route tpage" id="trip"></section>${anyCost ? '<section class="s" id="budget"></section>' : ''}<nav class="tend" id="tend" aria-label="${t('moreT')}"></nav>` : `<section class="s tpage"><div class="wrap"><div class="none">${t('noT')}</div></div></section>`}</main>` : `<main id="main" tabindex="-1" style="outline:none"><div class="hero ${fan.length > 2 ? '' : 'nofan'}"${heroSky(H.img || reel[0]?.m) && heroWord(H) ? ` data-m="${esc(H.img || reel[0]?.m)}"` : ''}><div class="hero-bg">${pic(H.img || reel[0]?.m, '100vw', '', 'hi')}${heroSky(H.img || reel[0]?.m) && heroWord(H) ? `<span class="hero-wl" aria-hidden="true"><span class="hero-wd">${esc(heroWord(H))}</span></span>${pic(H.img || reel[0]?.m, '100vw', '', false).replace('<img', '<img class="hfg" aria-hidden="true"')}` : ''}</div><div class="hero-in wrap"><div class="kick">${esc(tx(H.kick))}</div><h1>${words(tx(H.title))}</h1><p class="lead">${esc(tx(H.lead))}</p>${tx(H.sub) ? `<p class="sub">${esc(tx(H.sub))}</p>` : ''}
         <div class="hero-b"><a class="btn" href="#explore">${t('find')} ${ic('arr')}</a>${trips.length > 2 ? `<button class="tlink" id="qz">${t('help')} ${ic('right')}</button>` : FOOT ? `<a class="tlink" href="#footage">${t('sFoot')} ${ic('right')}</a>` : ''}</div></div>
         ${fan.length > 2 ? `<div class="fan">${fan.map((r, i) => reel.length ? `<button class="fc" ${fanPos(i, fan.length)} data-reel="${i}"><span class="sr">${t('photo')}: ${esc(r.name)}</span>${pic(r.m, fanSz(r.m), '', i > 2)}${badge(r)}</button>` : `<a class="fc" ${fanPos(i, fan.length)} href="${tHref(r.slug)}" aria-label="${esc(`${t('read')}: ${r.name}`)}">${pic(r.m, fanSz(r.m), r.name, i > 2)}</a>`).join('')}</div>` : ''}</div>
-      ${tx(H.cap) ? `<p class="hero-cap"><b>${esc(tx(H.cap))}</b>${tx(H.capt) ? ' · ' + esc(tx(H.capt)) : ''}</p>` : ''}
-      ${strip.length ? `<div class="strip"><div class="wrap">${strip.map(x => `<span>${ic('ok')}${esc(tx(x))}</span>`).join('')}</div></div>` : ''}
+      ${tx(H.cap) ? `<p class="hero-cap"><b>${esc(tx(H.cap))}</b>${tx(H.capt) ? ` <span>${esc(tx(H.capt))}</span>` : ''}</p>` : ''}
+      ${strip.length ? `<div class="strip"><div class="wrap">${strip.map(x => `<span>${esc(tx(x))}</span>`).join('')}</div></div>` : ''}
       <section class="s" id="explore"><div class="wrap">${head(k1, tx(EX.title), tx(EX.text))}
         <div id="tlist" class="tgrid ${hlT.length === 1 ? 'one' : ''}">${listT()}</div>${trips.length > hlT.length ? `<div class="more allm"><a class="btn light" href="trips">${t('seeAll')} · ${trips.length} ${ic('right')}</a></div>` : ''}</div></section>
       ${FOOT ? `<section class="s foot" id="footage"></section>` : ''}
@@ -536,6 +607,7 @@
     drawReel(); wirePlaces(); solid();
     // first visit only: per-element reveal and the hero intro (from dark, title lines, lead, buttons, the fan dealt out; done by about 2.2s)
     if (!drawn && !quiet) { reveal(root); const h = $('.hero'); if (h && !still()) { h.classList.add('intro'); setTimeout(() => h.classList.remove('intro'), 2400); } }
+    heroLayer(); requestAnimationFrame(() => requestAnimationFrame(heroLayer));   // again once the crop of this shape is on (data-crs)
     drawn = true;
   }
   const draw = () => { try { drawPage(); } catch (e) { fail(e); } };
@@ -551,10 +623,25 @@
     const c = s[pick(b.width / b.height)]; if (!c || im.dataset.crk === pick(b.width / b.height)) return; im.dataset.crk = pick(b.width / b.height);
     im.style.objectPosition = c.x + '% ' + c.y + '%'; const z = +c.z || 1; im.style.scale = im.dataset.crh !== 'pos' && z > 1 ? z : ''; im.style.transformOrigin = c.x + '% ' + c.y + '%'; });
   let q = 0; const later = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); };
-  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('resize', () => { document.querySelectorAll('img[data-crk]').forEach(i => delete i.dataset.crk); later(); }); })();
+  addEventListener('ei-crop', run); new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('resize', () => { document.querySelectorAll('img[data-crk]').forEach(i => delete i.dataset.crk); later(); }); })();
 // straightened photos: turn by a degrees and zoom just enough that no empty corner shows in this frame
 (() => { const k = (a, r) => { const t = Math.abs(a) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return Math.max(c + s / r, c + s * r); };
   const run = () => document.querySelectorAll('img[data-cra]').forEach(im => { if (im.dataset.crh === 'pos') return; const b = { width: im.offsetWidth, height: im.offsetHeight }; if (!b.height) return; const a = +im.dataset.cra, r = b.width / b.height;
     const z = +im.dataset.crz || 1; im.style.rotate = a + 'deg'; im.style.scale = (z * k(a, r)).toFixed(3); });
   let q = 0; const later = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); };
-  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('resize', later); })();
+  addEventListener('ei-crop', run); new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('resize', later); })();
+// magnetic buttons: with a mouse, a button leans toward the pointer from a little outside its edge and glides back when you leave. Not on touch, not with reduced motion
+(() => { const OK = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)'), SEL = '.btn,.cf-a,.tnb,.adbtn,.sv,.mnu,.dh button,.lb>button', NEAR = 20, on = new Map(); let px = -1e4, py = -1e4, q = 0;
+  const lim = (v, m) => Math.max(-m, Math.min(m, v));
+  const step = () => { q = 0; const D = [...document.querySelectorAll('dialog[open]')].pop(); let best = null, bd = 1e9;
+    if (OK.matches) (D || document).querySelectorAll(SEL).forEach(el => { if (el.disabled) return; const r = el.getBoundingClientRect(), o = on.get(el); if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
+      const cx = r.left + r.width / 2 - (o ? o.x : 0), cy = r.top + r.height / 2 - (o ? o.y : 0), dx = px - cx, dy = py - cy; if (Math.abs(dx) > r.width / 2 + NEAR || Math.abs(dy) > r.height / 2 + NEAR) return;
+      const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = { el, x: lim(dx * .28, 12), y: lim(dy * .4, 10) }; } });
+    if (best && !on.has(best.el)) { const b = getComputedStyle(best.el).translate.split(' '); on.set(best.el, { x: 0, y: 0, bx: b[0] === 'none' ? '0px' : b[0], by: b[1] || '0px' }); }
+    on.forEach((o, el) => { const t = best && best.el === el ? best : { x: 0, y: 0 }; o.x += (t.x - o.x) * .18; o.y += (t.y - o.y) * .18;
+      if (!el.isConnected || t !== best && Math.hypot(o.x, o.y) < .15) { el.style.translate = ''; el.style.removeProperty('--mx'); el.style.removeProperty('--my'); on.delete(el); return; }
+      el.style.translate = `calc(${o.bx} + ${o.x.toFixed(2)}px) calc(${o.by} + ${o.y.toFixed(2)}px)`; el.style.setProperty('--mx', o.x.toFixed(2) + 'px'); el.style.setProperty('--my', o.y.toFixed(2) + 'px');
+      if (t !== best || Math.hypot(t.x - o.x, t.y - o.y) > .1) go(); }); };
+  const go = () => { if (!q) q = requestAnimationFrame(step); };
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; px = e.clientX; py = e.clientY; go(); }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { px = py = -1e4; go(); }); })();
