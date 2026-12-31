@@ -619,3 +619,45 @@ dialog.cmd{width:min(860px,calc(100vw - 24px))}.cm-o{padding:12px 0}.cm-o .i{col
 @media(max-width:520px){.pn-l li{grid-template-columns:52px minmax(0,1fr);gap:10px}.pn-l a{gap:12px}.pn-l a>img{width:84px;height:72px}.mo-t{flex-wrap:nowrap;overflow-x:auto;margin-left:calc(var(--pad) * -1);margin-right:calc(var(--pad) * -1);padding:4px var(--pad)}.mo-t button{flex:none}.jm-x{font-size:12.5px}.jm-x button{font-size:12.5px;padding:4px 2px}.cm td{font-size:15.5px}.cm td .tlink{font-size:14px;gap:6px}.pm .map{height:64vh}}
 @media(prefers-reduced-motion:reduce){.jm-i,.mo-g img{transition:none}.mo-g button:hover img{transform:none}}
 @media print{#plan,#month,.ht,.jm,.pm,.cm-o{display:none!important}}
+/* ===== (141) dark version "Laut malam": follows the visitor's phone or computer. It also tells the browser we have our own dark look,
+   so it never repaints the page by itself (that made the logo vanish). Light = the rules above, dark = only what differs below.
+   Rule for new parts: use the variables; a fixed light colour (#fff, #cfd9da...) needs a line here too ===== */
+:root{color-scheme:only light}
+@media screen and (prefers-color-scheme:dark){
+:root{color-scheme:dark;--paper:#0D1F26;--paper2:#132C35;--mint:#1E3E49;--card:#16303A;--ink:#EDF3F1;--text:#B7C8C9;--green:#2F6F80;--olive:#93C4CB;--arus:#82BBC8;--line:#2A4650;--mute:#A9BBBD;--sun:#2F6F80;--sun2:#275E6D;--focus:#fff;
+  --edge:#4A6872;--ph:#1B3843;--warm:#EDBD86;--warmbg:#43321C;--sh:0 1px 2px rgba(0,0,0,.3),0 14px 34px -14px rgba(0,0,0,.6);--sh2:0 30px 60px -20px rgba(0,0,0,.75)}
+body.solid header{--focus:#fff;background:rgba(13,31,38,.94)}
+/* surfaces that stay light keep their dark words */
+.prev,.skip:focus,.btn.light,.hero-b .btn,.lang button[aria-pressed=true],.sv i,#jmr{--ink:#15313B;--paper:#F2F4F1}
+.nf .hero-b .btn{--ink:#EDF3F1}.nf .hero-b .btn:active{background:#1F4E5B}
+.btn.dark:hover{background:var(--sun2)}.btn{box-shadow:none}
+/* fine borders */
+body.solid .lang,.flt button,.bk,.adb,.tnb,.afs,.afo select,select,.pn-q select,.cm select,.dh button,.pf-tr a,.ht-n button,.none{border-color:var(--edge)}
+.pf .pf-tr a{border-color:rgba(255,255,255,.32)}.adb:hover,.tnb:hover,.afo select:hover{border-color:var(--ink)}
+.soc,.hrs-b,.nx{border-color:var(--line)}
+.strip span{border-color:#3B5963}.strip span+span{box-shadow:-1px 0 0 #3B5963}
+/* light fills */
+.pill:hover,.flt button:not([aria-pressed=true]):hover,.bk:not([aria-pressed=true]):hover,.adbtn:not(.act):hover{background:var(--mint)}
+.flt button[aria-pressed=true],.bk[aria-pressed=true]{border-color:#6FA9B8}
+.adbtn.act{color:#15313B}
+.tc-p,.tile,.cd-p,.gal button,.pd-p,.tcv{background:var(--ph)}
+.tabs button:not([aria-selected=true]),.adj,.afl{background:rgba(255,255,255,.045)}.adj:not(.on){background:none}.adj.on{background:var(--card)}
+.route,dialog:not(.lb){background:#122932}.hd nav.open{background:var(--card)}
+.pn-q select,.cm select,.ht-n button,.ht .sg,.adu,.mopt{background:var(--card)}.pn-q select{background:var(--paper2)}
+.afo select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23EDF3F1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+.sk{background-image:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.1),rgba(255,255,255,.05))}
+/* labels and warm notes */
+.tag,.tag.plt{background:rgba(13,31,38,.84)}.tag.idea{background:var(--warmbg)}.tag.plt{outline-color:var(--warm)}
+.adt,.adn{background:var(--warmbg)}.adt,.adj-s .up,.kick.plk,.nxh .i,.pn-l em,.mo-s .i{color:var(--warm)}.kick.plk.pk{color:#8CCBCE}.pln.pk{border-left-color:#4F8790}
+.adj-s .dn,.todo b{color:#95D6B7}.todo{background:#17362F}.todo li:before{background:none;border-color:#95D6B7}
+/* maps: the same tiles turned to night, the road in amber */
+.map{background:#16303A}.map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.45) brightness(.92) contrast(.88)}
+.map .leaflet-overlay-pane path{stroke:#EDB574;stroke-opacity:.95}.moff{background:rgba(18,41,50,.94)}
+.pin{background:#F2F4F1;color:#15313B;border-color:#15313B}.pin.nr{background:#16303A;border-color:#F2F4F1}
+.pmk{background:#F2F4F1;border-color:#15313B}.pmd{background:#82BBC8;border-color:#0D1F26}
+.map .leaflet-bar a,.map .leaflet-popup-content-wrapper,.map .leaflet-popup-tip,.map .leaflet-tooltip{background:#16303A;color:#EDF3F1;border-color:#2A4650}
+.map.leaflet-container .leaflet-popup-content a{color:#93C4CB}.map .leaflet-bar a:hover{background:#1E3E49}.map .leaflet-bar a.leaflet-disabled{color:#7E969B}.map .leaflet-popup-close-button{color:#B7C8C9}
+.map.leaflet-container .leaflet-control-attribution{background:rgba(13,31,38,.86);color:#B7C8C9}.map.leaflet-container .leaflet-control-attribution a{color:#93C4CB}
+.map .leaflet-tooltip-top:before{border-top-color:#16303A}.map .leaflet-tooltip-bottom:before{border-bottom-color:#16303A}.map .leaflet-tooltip-left:before{border-left-color:#16303A}.map .leaflet-tooltip-right:before{border-right-color:#16303A}
+}
+@media screen and (prefers-color-scheme:dark) and (max-width:860px){.strip .wrap{background-image:linear-gradient(#3B5963,#3B5963)}}

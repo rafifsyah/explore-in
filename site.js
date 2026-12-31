@@ -21,7 +21,8 @@
   const pHref = s => ST ? 'place/' + encodeURIComponent(s) + '/' : 'place?t=' + encodeURIComponent(s);
   const slugIn = h => { try { const u = new URL(h, document.baseURI); return u.searchParams.get('t') || pathSlug(u.pathname) || plSlug(u.pathname); } catch { return null; } }; // the trip a link or address points to (either form)
   const SROOT = ($('link[rel=canonical]')?.href || ROOT).replace(/(?:trips(?:\.html)?|(?:trip|place)(?:\.html)?(?:\?t=[^#]*|\/[^/]+\/)?)$/, '');
-  const LOGO = '<img src="brand/c2-symbol.png" width="480" height="504" alt="EXPLORE-IN">'; // the brand logo file (Brand Guidelines): never typed again
+  const DK = (f, img) => `<picture><source media="(prefers-color-scheme:dark)" srcset="brand/${f}.png">${img}</picture>`; // the brand's own file for dark backgrounds
+  const LOGO = DK('c2-symbol-dark', '<img src="brand/c2-symbol.png" width="480" height="504" alt="EXPLORE-IN">'); // the brand logo file (Brand Guidelines): never typed again
   // fixed words of the page: [Indonesian, English]. Your own texts come from the dashboard
   const W = {
     soonT: ['Segera *hadir.*', 'Coming *soon.*'], soonP: ['Catatan trip-nya lagi disiapin. Mampir lagi nanti, ya.', "The trip notes are on their way. Check back a little later."],
@@ -633,7 +634,7 @@
   const wirePn = () => { const f = $('.pn-q'); if (!f) return; $('#pnw').onchange = e => { PN.w = e.target.value; }; $('#pns').onchange = e => { PN.s = +e.target.value; }; $$('[data-pn]', f).forEach(b => b.onclick = () => { PN[b.dataset.pn] = b.dataset.pn === 'h' ? +b.dataset.v : b.dataset.v; $$(`[data-pn="${b.dataset.pn}"]`, f).forEach(x => x.setAttribute('aria-pressed', x === b)); }); f.onsubmit = e => { e.preventDefault(); pnGo(); }; pnDraw(); };
   /* this month in Lombok: the same month in the archive, changes by itself */
   const MO = arr(Object.keys(D.bulan || {}).map(Number)).filter(m => arr(D.bulan[m]).some(x => IMG[x.m])).sort((a, b) => a - b), moN = (m, s = 'long') => new Date(2026, m - 1, 1).toLocaleDateString(loc(), { month: s }), moOk = fx('bulan') && MO.length > 2; let moC = MO.includes(new Date().getMonth() + 1) ? new Date().getMonth() + 1 : 0;
-  const moL = () => arr(D.bulan?.[moC]).filter(x => IMG[x.m]).slice(0, 4), moBody = () => `<p class="mo-s">${ic('sun')} ${t([12, 1, 2, 3].includes(moC) ? 'moWet' : [4, 11].includes(moC) ? 'moMid' : 'moDry')}</p><div class="mo-g n${moL().length}">${moL().map((x, i) => `<button type="button" data-mo="${i}"><span class="sr">${t('photo')}:</span>${pic(x.m, i ? 'card' : '(max-width:860px) 100vw, 50vw', '')}<span class="cap"><b>${esc(x.name)}</b>${esc(moN(moC))} ${esc(x.y)}</span></button>`).join('')}</div>`;
+  const moL = () => arr(D.bulan?.[moC]).filter(x => IMG[x.m]).slice(0, 4), moBody = () => `<p class="mo-s">${ic('sun')} ${t([12, 1, 2, 3].includes(moC) ? 'moWet' : [4, 11].includes(moC) ? 'moMid' : 'moDry')}</p><div class="mo-g n${moL().length}">${moL().map((x, i) => `<button type="button" data-mo="${i}"><span class="sr">${t('photo')}:</span>${pic(x.m, i ? 'card' : '(max-width:860px) 100vw, 50vw', '', true, 'pos')}<span class="cap"><b>${esc(x.name)}</b>${esc(moN(moC))} ${esc(x.y)}</span></button>`).join('')}</div>`;
   const moHead = () => rich(t('moT').replace('{m}', moN(moC)));
   const wireMo = () => { const s = $('#month'); if (!s) return; const ph = () => $$('[data-mo]', s).forEach(b => b.onclick = () => light(+b.dataset.mo, moL().map(x => ({ m: x.m, cap: `${x.name} · ${moN(moC)} ${x.y}`, pl: placeBy[x.name] })), b)); ph(); { const r = $('.mo-t', s), b = $('[data-mm][aria-pressed=true]', s); if (r && b) r.scrollLeft += b.getBoundingClientRect().left - r.getBoundingClientRect().left - (r.clientWidth - b.offsetWidth) / 2; } $$('[data-mm]', s).forEach(b => b.onclick = () => { moC = +b.dataset.mm; $$('[data-mm]', s).forEach(x => x.setAttribute('aria-pressed', x === b)); $('h2', s).innerHTML = moHead(); $('#mob').innerHTML = moBody(); ph(); }); };
   /* one place, many hours */
@@ -697,8 +698,8 @@
     const fan = reel.length ? reel.slice(0, 7) : trips.map(x => ({ m: x.cover, name: tx(x.title), slug: x.slug })).filter(r => IMG[r.m]).slice(0, 7);
     const bl = (f, c, w, h) => `<img class="${c}" src="brand/${f}.png" width="${w}" height="${h}" alt="">`; // white over the photo, full colour once the header is solid
     // the logo goes home from the inner pages (to the top on the home page)
-    const logo = `<a class="logo" href="${home ? '#main' : './'}" aria-label="${esc(home ? BR : `${BR}: ${t('home')}`)}">${bl('c2-logo-white', 'w', 960, 160)}${bl('c2-logo-color', 'c', 960, 160)}</a>`;
-    const flogo = `<a class="logo" href="${home ? '#main' : './'}" aria-label="${esc(home ? BR : `${BR}: ${t('home')}`)}">${bl('c2-symbol', '', 480, 504)}</a>`;
+    const logo = `<a class="logo" href="${home ? '#main' : './'}" aria-label="${esc(home ? BR : `${BR}: ${t('home')}`)}">${bl('c2-logo-white', 'w', 960, 160)}${DK('c2-logo-dark', bl('c2-logo-color', 'c', 960, 160))}</a>`;
+    const flogo = `<a class="logo" href="${home ? '#main' : './'}" aria-label="${esc(home ? BR : `${BR}: ${t('home')}`)}">${DK('c2-symbol-dark', bl('c2-symbol', '', 480, 504))}</a>`;
     const head = (k, h, p) => `<div class="sh"><div>${k}<h2>${rich(h)}</h2></div><p>${esc(p)}</p></div>`;
     const made = String(C.made || ''), mD = new Date(made), mOk = made && !isNaN(mD);
     root.innerHTML = `${C.preview ? `<div class="prev">${t('prev')}</div>` : ''}
